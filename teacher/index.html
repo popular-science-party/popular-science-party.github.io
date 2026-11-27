@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老師專區｜Popular Science Party（PSP）</title>
+<meta name="description" content="用 Google 帳號登入，開一堂課取得課堂碼與 QR code，下課後下載學生紀錄。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e8892b'/%3E%3Cg stroke='%23e8892b' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M12 52l6-6M46 18l6-6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#faf6ee; --card:#fffdf8; --ink:#2b2a27; --muted:#6b675e; --line:#e4dccb;
+  --sky:#2f6f9f; --sky-soft:#e6f0f7; --sun:#d9701a; --sun-soft:#fdf0e2; --leaf:#2e7d4f; --leaf-soft:#e7f3ec; --bad:#b3261e;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+a{color:var(--sky)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{padding:18px 0;border-bottom:1px solid var(--line);background:var(--card)}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo b{font-size:20px}
+.logo small{display:block;font-size:13px;color:var(--muted);line-height:1.2}
+nav{margin-left:auto;display:flex;gap:16px;font-size:15.5px;align-items:center}
+nav a{text-decoration:none;color:var(--muted)}
+h1{font-size:clamp(26px,4.5vw,36px);margin:34px 0 6px}
+.lead{color:var(--muted);margin:0 0 22px;max-width:680px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:20px;margin:0 0 10px}
+.muted{color:var(--muted);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--sun);color:#fff;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-weight:600}
+.btn.small{min-height:38px;padding:4px 12px;font-size:15px}
+.btn.warn{background:transparent;color:var(--bad);border:1.5px solid #e9c4c0;font-weight:600}
+.btn.warn.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn[disabled]{opacity:.55;cursor:default}
+.form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--muted)}
+.form select,.form input{font:inherit;color:var(--ink);min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-width:200px}
+.form select:focus,.form input:focus,.dev input:focus{outline:2px solid var(--sky);border-color:var(--sky)}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.msg{margin:10px 0 0;font-size:15.5px}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--leaf)}
+.list{display:grid;gap:12px}
+.cls{display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.cls .pin{font-size:30px;font-weight:800;letter-spacing:3px;color:var(--sky);font-variant-numeric:tabular-nums}
+.cls.off .pin{color:var(--muted)}
+.cls .meta b{font-size:17px}
+.cls .meta div{font-size:14.5px;color:var(--muted)}
+.cls .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.badge{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--leaf-soft);color:var(--leaf);margin-left:6px;font-weight:600}
+.cls.off .badge{background:#eee;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:18px;border:1.5px dashed var(--line);border-radius:14px}
+.listHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.listHead h2{margin:0}
+.dev{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.dev input{font:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+ul.notes{margin:8px 0 0;padding-left:1.2em;color:var(--muted);font-size:15px}
+footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
+/* 投影畫面 */
+#show{position:fixed;inset:0;background:var(--paper);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:3vh 4vw;text-align:center}
+#show[hidden]{display:none}
+#show .s1{font-size:clamp(18px,2.6vw,30px);color:var(--muted)}
+#show .s1 b{color:var(--ink)}
+#show .big{font-size:clamp(64px,13vw,190px);font-weight:800;letter-spacing:.08em;color:var(--sky);line-height:1;font-variant-numeric:tabular-nums}
+#show .row{display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap}
+#qr{background:#fff;padding:14px;border-radius:16px;border:1px solid var(--line)}
+#qr img,#qr canvas{display:block;width:min(34vh,62vw);height:auto}
+#show .lab{font-size:clamp(18px,2.4vw,28px)}
+#show .cnt{font-size:clamp(18px,2.2vw,26px);color:var(--leaf);font-weight:700}
+#show .close{position:absolute;top:16px;right:16px}
+@media (max-width:640px){ .cls{grid-template-columns:1fr} .cls .acts{justify-content:flex-start} nav{margin-left:0} }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../">
+    <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" fill="#e8892b"/><g stroke="#e8892b" stroke-width="5" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/></g></svg>
+    <span><b>Popular Science Party</b><small>PSP・老師專區</small></span>
+  </a>
+  <nav><a href="../">← 教具首頁</a></nav>
+</div></header>
+
+<main class="wrap">
+  <h1>老師專區</h1>
+  <p class="lead">登入後按「開始一堂課」，把課堂碼或 QR code 投影給學生。學生的每一筆紀錄都會送到你的課堂，下課後下載 Excel 就有全班資料和統計。</p>
+
+  <section class="card" id="notReady" hidden>
+    <h2>網站還沒完成設定</h2>
+    <p class="muted">收資料程式或 Google 登入還沒設定好，暫時無法開課。學生仍然可以直接使用教具自己練習。</p>
+  </section>
+
+  <section class="card" id="login" hidden>
+    <h2>用 Google 帳號登入</h2>
+    <div id="gbtn"></div>
+    <p class="msg" id="loginMsg" role="status"></p>
+    <ul class="notes">
+      <li>登入只用來確認你是誰，網站會記錄你的 Email 和名字，不會讀取你的雲端硬碟、信件或其他資料。</li>
+      <li>學生不用登入，也不用帳號。</li>
+    </ul>
+    <div class="dev" id="dev" hidden>
+      <input id="devEmail" placeholder="測試用 Email" value="teacher@test.tw" aria-label="測試用 Email">
+      <input id="devName" placeholder="名字" value="測試老師" aria-label="名字">
+      <button class="btn ghost" id="devGo" type="button">測試登入（只在本機）</button>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card who">
+      <div><b id="meName"></b> <span class="muted" id="meEmail"></span></div>
+      <button class="btn ghost small" id="logout" type="button">登出</button>
+    </section>
+
+    <section class="card">
+      <h2>開始一堂課</h2>
+      <form class="form" id="startF">
+        <label>教具<select id="tool"></select></label>
+        <label>課堂名稱（自己看得懂就好）<input id="label" maxlength="30" placeholder="例如：601 第3節" autocomplete="off"></label>
+        <button class="btn" type="submit" id="startBtn">開始</button>
+      </form>
+      <p class="msg" id="startMsg" role="status"></p>
+      <p class="muted" id="hoursNote"></p>
+    </section>
+
+    <section class="card">
+      <div class="listHead">
+        <h2>我的課堂</h2>
+        <div>
+          <button class="btn ghost small" id="refresh" type="button">重新整理</button>
+          <button class="btn ghost small" id="dlAll" type="button">下載全部紀錄</button>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+      <p class="msg" id="listMsg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<div id="show" hidden role="dialog" aria-modal="true" aria-label="投影課堂碼">
+  <button class="btn ghost close" id="showClose" type="button">關閉投影</button>
+  <div class="s1">打開 <b id="showSite"></b>，輸入課堂碼</div>
+  <div class="big" id="showPin"></div>
+  <div class="row">
+    <div id="qr" aria-label="加入課堂的 QR code"></div>
+    <div>
+      <div class="lab" id="showLabel"></div>
+      <div class="s1">或用手機、平板掃 QR code</div>
+      <div class="cnt" id="showCnt"></div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap">© <span id="yr"></span> Popular Science Party（PSP）</div></footer>
+
+<script src="../config.js"></script>
+<script src="../psp.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const say = (el, t, cls) => { el.textContent = t || ''; el.className = 'msg' + (cls ? ' ' + cls : ''); };
+$('#yr').textContent = new Date().getFullYear();
+
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+             set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+let token = ss.get('psp-idtoken');
+let ME = null;
+
+const clientId = PSP.googleClientId || '';
+const dev = !!PSP.devLogin && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+function view(which){
+  $('#notReady').hidden = which !== 'notReady';
+  $('#login').hidden = which !== 'login';
+  $('#app').hidden = which !== 'app';
+}
+
+async function call(body){
+  try { return await PSP.api(Object.assign({ idToken: token }, body)); }
+  catch (e) {
+    if (e.code === 'auth') { signOut(e.message); }
+    throw e;
+  }
+}
+
+/* ---------- 登入 ---------- */
+function signOut(msg){
+  token = null; ss.set('psp-idtoken', null); ME = null;
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  view('login'); say($('#loginMsg'), msg || '', msg ? 'err' : '');
+  renderGoogleBtn();
+}
+function onCredential(resp){ token = resp.credential; ss.set('psp-idtoken', token); load(); }
+
+let gisTried = false;
+function renderGoogleBtn(){
+  if (!clientId || dev) return;
+  if (!window.google || !google.accounts){
+    if (!gisTried){ gisTried = true; const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = renderGoogleBtn; s.onerror = () => say($('#loginMsg'), '無法載入 Google 登入，請確認網路，或關掉會擋廣告／追蹤的擴充功能後重新整理。', 'err'); document.head.appendChild(s); }
+    return;
+  }
+  google.accounts.id.initialize({ client_id: clientId, callback: onCredential, auto_select: true, ux_mode: 'popup' });
+  $('#gbtn').innerHTML = '';
+  google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' });
+}
+
+async function load(){
+  view('app');
+  say($('#listMsg'), '載入中…');
+  try {
+    ME = await call({ op: 'me' });
+    $('#meName').textContent = ME.name; $('#meEmail').textContent = ME.email;
+    const tools = ME.tools.filter(t => PSP.tool(t.id));
+    $('#tool').innerHTML = tools.map(t => `<option value="${esc(t.id)}">${esc(PSP.tool(t.id).title)}</option>`).join('');
+    $('#startBtn').disabled = !tools.length;
+    $('#hoursNote').textContent = `課堂開始後 ${ME.hours} 小時自動結束，也可以提早按「結束課堂」。結束後學生就不能再上傳，但你隨時可以下載紀錄。`;
+    renderList(); say($('#listMsg'), '');
+  } catch (e) {
+    if (e.code === 'pending' || e.code === 'denied'){ view('login'); say($('#loginMsg'), e.message, e.code === 'pending' ? 'ok' : 'err'); token = null; ss.set('psp-idtoken', null); renderGoogleBtn(); }
+    else if (e.code !== 'auth') say($('#listMsg'), e.message, 'err');
+  }
+}
+
+/* ---------- 課堂列表 ---------- */
+const toolTitle = id => (PSP.tool(id) || {}).title || id;
+function renderList(){
+  const L = ME.classes;
+  $('#dlAll').disabled = !L.length;
+  if (!L.length){ $('#list').innerHTML = '<div class="empty">還沒有課堂。在上面按「開始」就會產生課堂碼。</div>'; return; }
+  $('#list').innerHTML = L.map(c => `
+    <div class="cls ${c.active ? '' : 'off'}">
+      <div class="pin">${esc(c.pin)}</div>
+      <div class="meta">
+        <b>${esc(c.label || '（未命名）')}</b><span class="badge">${c.active ? '進行中' : '已結束'}</span>
+        <div>${esc(toolTitle(c.tool))}・${esc(c.created)} 開始${c.active ? '・' + esc(c.expires.slice(5)) + ' 自動結束' : ''}</div>
+        <div>已收到 <b>${c.count}</b> 筆紀錄</div>
+      </div>
+      <div class="acts">
+        ${c.active ? `<button class="btn small" data-a="show" data-pin="${c.pin}">投影</button><button class="btn ghost small" data-a="copy" data-pin="${c.pin}">複製學生連結</button>` : ''}
+        <button class="btn ghost small" data-a="dl" data-pin="${c.pin}" ${c.count ? '' : 'disabled'}>下載 Excel</button>
+        ${c.active ? `<button class="btn warn small" data-a="end" data-pin="${c.pin}">結束課堂</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+$('#list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const c = ME.classes.find(x => x.pin === b.dataset.pin); if (!c) return;
+  const a = b.dataset.a;
+  if (a === 'show') return openShow(c);
+  if (a === 'copy'){
+    const url = PSP.joinUrl(c.tool, c.pin);
+    try { await navigator.clipboard.writeText(url); say($('#listMsg'), '已複製：' + url, 'ok'); }
+    catch (err) { say($('#listMsg'), '學生連結：' + url, 'ok'); }
+    return;
+  }
+  if (a === 'dl') return download(c.pin, b);
+  if (a === 'end'){
+    if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = '確定結束？再按一次'; setTimeout(() => { if (b.isConnected){ b.classList.remove('sure'); b.textContent = '結束課堂'; } }, 4000); return; }
+    b.disabled = true; b.textContent = '結束中…';
+    try { await call({ op: 'end', pin: c.pin }); say($('#listMsg'), `課堂 ${c.pin} 已結束。`, 'ok'); await load(); }
+    catch (err) { say($('#listMsg'), err.message, 'err'); b.disabled = false; b.textContent = '結束課堂'; }
+  }
+});
+
+$('#startF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#startBtn'); btn.disabled = true; say($('#startMsg'), '建立中…');
+  try {
+    const r = await call({ op: 'start', tool: $('#tool').value, label: $('#label').value.trim() });
+    $('#label').value = '';
+    say($('#startMsg'), `已開始！課堂碼 ${r.cls.pin}`, 'ok');
+    ME.classes.unshift(r.cls); renderList(); openShow(r.cls);
+  } catch (err) { say($('#startMsg'), err.message, 'err'); }
+  btn.disabled = false;
+});
+$('#refresh').addEventListener('click', load);
+$('#dlAll').addEventListener('click', e => download('', e.currentTarget));
+$('#logout').addEventListener('click', () => signOut());
+
+/* ---------- 下載 Excel ---------- */
+async function download(pin, btn){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '準備中…';
+  try {
+    if (!window.XLSX) throw new Error('Excel 元件沒有載入，請重新整理頁面再試。');
+    const r = await call({ op: 'export', pin });
+    const wb = XLSX.utils.book_new();
+    r.sheets.forEach(s => {
+      const ws = XLSX.utils.aoa_to_sheet(s.rows);
+      ws['!cols'] = (s.rows[0] || []).map((h, i) => ({ wch: Math.max(String(h).length * 2 + 2, ...s.rows.slice(1, 200).map(row => String(row[i] == null ? '' : row[i]).length + 2), 6) }));
+      ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+      XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+    });
+    if (!r.sheets.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['還沒有紀錄']]), '紀錄');
+    XLSX.writeFile(wb, r.filename + '.xlsx');
+    say($('#listMsg'), '已下載 ' + r.filename + '.xlsx', 'ok');
+  } catch (err) { say($('#listMsg'), err.message, 'err'); }
+  btn.disabled = false; btn.textContent = old;
+}
+
+/* ---------- 投影畫面 ---------- */
+let showTimer = 0, showing = null;
+function openShow(c){
+  showing = c;
+  const url = PSP.joinUrl(c.tool, c.pin);
+  $('#showSite').textContent = new URL(PSP.root).host + new URL(PSP.root).pathname.replace(/\/$/, '');
+  $('#showPin').textContent = c.pin.slice(0, 3) + ' ' + c.pin.slice(3);
+  $('#showLabel').textContent = toolTitle(c.tool) + (c.label ? '・' + c.label : '');
+  $('#qr').innerHTML = '';
+  if (window.QRCode) new QRCode($('#qr'), { text: url, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+  else $('#qr').textContent = url;
+  showCount(c.count);
+  $('#show').hidden = false; $('#showClose').focus();
+  clearInterval(showTimer);
+  showTimer = setInterval(async () => {
+    try { const r = await call({ op: 'me' }); ME = r; const x = r.classes.find(k => k.pin === c.pin); if (x) showCount(x.count); renderList(); } catch (e) {}
+  }, 15000);
+}
+function showCount(n){ $('#showCnt').textContent = n ? `已收到 ${n} 筆紀錄` : '等待學生加入…'; }
+function closeShow(){ $('#show').hidden = true; clearInterval(showTimer); showing = null; }
+$('#showClose').addEventListener('click', closeShow);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#show').hidden) closeShow(); });
+
+/* ---------- 啟動 ---------- */
+if (!PSP.ready() || (!clientId && !dev)) view('notReady');
+else if (token) load();
+else { view('login'); renderGoogleBtn(); }
+
+if (dev){
+  $('#dev').hidden = false;
+  $('#devGo').addEventListener('click', () => { onCredential({ credential: 'dev:' + $('#devEmail').value.trim() + ':' + $('#devName').value.trim() }); });
+}
+</script>
+</body>
+</html>
