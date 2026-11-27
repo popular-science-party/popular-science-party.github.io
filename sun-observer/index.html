@@ -30,6 +30,7 @@ header.top h1 span{color:var(--sun)}
 .btn.primary:hover{background:#255d87}
 .btn.sun{background:var(--sun);border-color:var(--sun);color:#fff;font-weight:600}
 .btn.small{min-height:36px;padding:4px 11px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px}
 .view{position:relative;overflow:hidden;height:min(70vh,700px);min-height:420px;border-radius:14px;background:#cfe3f0}
@@ -72,6 +73,10 @@ header.top h1 span{color:var(--sun)}
 .stuRow input.w3{width:4.6em}.stuRow input.w2{width:3.6em}.stuRow input.w5{width:6.5em}
 .upStat{font-size:14.5px;margin-top:4px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .upStat.ok{color:var(--ok)}.upStat.err{color:var(--bad)}
+.stuBox.practice{background:transparent;border-style:dashed}
+.stuRow.joined{margin-bottom:6px}
+.mode{font-size:13.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:#eee;color:var(--muted)}
+.mode.on{background:var(--ok);color:#fff}
 .upMark{font-size:12.5px;color:var(--muted);margin-right:4px}.upMark.ok{color:var(--ok)}
 .hint{background:var(--sky-soft);border-radius:10px;padding:10px 12px;font-size:16px;margin:8px 0}
 .hint b{color:#1f5279}
@@ -260,33 +265,76 @@ const S = {
   cur: { dir: '', alt: '' }, records: [], cwa: null
 };
 
-/* ================= 上傳給老師（Google 試算表） =================
-   放在 Apps Script 網頁應用程式時自動使用 google.script.run；
-   放在 Popular Science Party 網站時，網址由全站共用的 ../config.js（window.PSP.uploadUrl）提供。
-   兩者都沒有時（例如直接開本機檔案），不顯示上傳欄位。 */
+/* ================= 課堂上傳（課堂碼） =================
+   放在 Popular Science Party 網站時，收資料網址由 ../config.js（window.PSP.uploadUrl）提供。
+   預設是「自己練習」：不顯示班級欄位、不上傳。
+   學生用老師的課堂連結（?pin=123456）打開，或在面板輸入課堂碼加入後，紀錄才會送到老師的課堂。
+   直接開本機檔案（離線版）時，完全不顯示上傳相關欄位。 */
 const TOOL_ID = 'sun-observer';
-const UPLOAD_URL = (window.PSP && typeof window.PSP.uploadUrl === 'string' && /^https:\/\/script\.google\.com\//.test(window.PSP.uploadUrl)) ? window.PSP.uploadUrl : '';
-const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
-const canUpload = () => !!(GAS || UPLOAD_URL);
-const STU = Object.assign({ cls: '', grp: '', seat: '', code: '' }, store('sunsim3d-stu') || {});
-let upQ = Array.isArray(store('sunsim3d-q')) ? store('sunsim3d-q') : [];   // 尚未送出的上傳／刪除（重新整理也不會遺失）
+const UPLOAD_URL = (window.PSP && typeof window.PSP.uploadUrl === 'string' && /^(https:\/\/script\.google\.com\/|http:\/\/localhost[:/])/.test(window.PSP.uploadUrl)) ? window.PSP.uploadUrl : '';
+const STU = Object.assign({ cls: '', grp: '', seat: '', pin: '' }, store('sunsim3d-stu') || {});
+delete STU.code;
+let CLASS = null;                       // 已加入的課堂 { pin, teacher, label }
+const JOIN = { busy: false, err: '' };
+const canUpload = () => !!(UPLOAD_URL && CLASS);
+let upQ = (Array.isArray(store('sunsim3d-q')) ? store('sunsim3d-q') : []).filter(q => /^\d{6}$/.test(q.pin || ''));   // 尚未送出的上傳／刪除（重新整理也不會遺失）
 const UP = { busy: false, err: '', sent: 0, timer: 0 };
 const stuReady = () => /^[0-9A-Za-z一-鿿-]{1,12}$/.test(STU.cls.trim()) && +STU.grp >= 1 && +STU.grp <= 20 && Number.isInteger(+STU.grp) && +STU.seat >= 1 && +STU.seat <= 60 && Number.isInteger(+STU.seat);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 function saveQ(){ store('sunsim3d-q', upQ); }
-function sendUp(payload){
-  if (GAS) return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).upload(payload));
-  return fetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).then(r => r.json());
+function saveStu(){ store('sunsim3d-stu', STU); }
+async function api(body){
+  const r = await fetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return r.json();
+}
+async function joinClass(pin, quiet){
+  pin = String(pin || '').replace(/\D/g, '');
+  if (!UPLOAD_URL) return;
+  if (!/^\d{6}$/.test(pin)){ JOIN.err = '課堂碼是 6 位數字。'; renderPanel(); return; }
+  JOIN.busy = true; JOIN.err = ''; renderPanel();
+  try {
+    const r = await api({ op: 'join', pin, tool: TOOL_ID });
+    JOIN.busy = false;
+    if (!r || !r.ok){
+      JOIN.err = (r && r.error) || '加入失敗';
+      if (STU.pin === pin){ STU.pin = ''; saveStu(); }
+      CLASS = null; if (quiet) JOIN.err = '上次的課堂：' + JOIN.err + '現在是自己練習。';
+    } else {
+      CLASS = { pin, teacher: r.teacher || '', label: r.label || '' };
+      STU.pin = pin; saveStu();
+      if (!quiet) toast('已加入課堂！填好班級、小組、座號，按「記錄」就會送給老師。');
+    }
+  } catch (e){
+    JOIN.busy = false;
+    // 網路不通：先當作已加入，紀錄會排隊，連上後再送
+    if (STU.pin === pin || !quiet){ CLASS = { pin, teacher: '', label: '' }; STU.pin = pin; saveStu(); JOIN.err = '網路好像不通，紀錄會先存著，連上網路後自動上傳。'; }
+  }
+  renderPanel(); renderRecords(); flushUp();
+}
+function leaveClass(){
+  CLASS = null; STU.pin = ''; saveStu(); JOIN.err = '';
+  toast('已離開課堂，現在是自己練習，紀錄不會上傳。');
+  renderPanel(); renderRecords();
 }
 async function flushUp(){
-  if (UP.busy || !upQ.length || !canUpload()) { renderUp(); return; }
-  if (!STU.code.trim()){ UP.err = ''; renderUp(); return; }
+  if (UP.busy || !upQ.length || !UPLOAD_URL) { renderUp(); return; }
+  const pin = upQ[0].pin;
   UP.busy = true; UP.err = ''; renderUp();
-  const batch = upQ.slice(0, 50);
+  const batch = upQ.filter(q => q.pin === pin).slice(0, 50);
+  const ids = new Set(batch.map(q => q.qid));
   try {
-    const res = await sendUp({ tool: TOOL_ID, code: STU.code.trim(), items: batch });
-    if (!res || !res.ok) throw Object.assign(new Error(res && res.error || '上傳失敗'), { server: true });
-    const ids = new Set(batch.map(q => q.qid));
+    const res = await api({ op: 'up', tool: TOOL_ID, pin, items: batch });
+    if (!res || !res.ok){
+      if (res && /^(ended|pin|tool)$/.test(res.code)){
+        // 課堂已結束或不存在：這些紀錄送不出去了，留在畫面上
+        upQ = upQ.filter(q => q.pin !== pin); saveQ();
+        if (CLASS && CLASS.pin === pin){ CLASS = null; STU.pin = ''; saveStu(); JOIN.err = res.error; }
+        UP.busy = false; renderPanel(); renderRecords();
+        if (upQ.length) return flushUp();
+        return;
+      }
+      throw Object.assign(new Error(res && res.error || '上傳失敗'), { server: true });
+    }
     upQ = upQ.filter(q => !ids.has(q.qid)); saveQ();
     batch.forEach(q => { if (q.op === 'add'){ UP.sent++; const r = S.records.find(r => r.id === q.id); if (r) r.up = true; } });
     UP.busy = false; renderRecords();
@@ -302,23 +350,30 @@ function renderUp(){
   const el = $('#upStat'); if (!el) return;
   const n = upQ.filter(q => q.op === 'add').length;
   let cls = '', h;
-  if (!stuReady()) h = '填好班級、小組、座號，記錄就會自動上傳給老師。';
+  if (!stuReady()) h = '填好班級、小組、座號，記錄就會自動送給老師。';
   else if (UP.busy) h = '上傳中…';
   else if (UP.err) { cls = 'err'; h = esc(UP.err) + (upQ.length ? ` <button class="btn small" data-act="upload">重新上傳</button>` : ''); }
-  else if (upQ.length && !STU.code.trim()) { cls = 'err'; h = `還有 ${n || upQ.length} 筆沒上傳：請輸入老師給的上傳代碼。`; }
   else if (upQ.length) h = `還有 ${n || upQ.length} 筆等待上傳 <button class="btn small" data-act="upload">重新上傳</button>`;
-  else if (UP.sent) { cls = 'ok'; h = `✓ 已上傳 ${UP.sent} 筆給老師`; }
-  else h = '按「記錄」後會自動上傳給老師。';
+  else if (UP.sent) { cls = 'ok'; h = `✓ 已送出 ${UP.sent} 筆給老師`; }
+  else h = '按「記錄」後會自動送給老師。';
   el.className = 'upStat ' + cls; el.innerHTML = h;
 }
 function stuBoxHTML(){
-  if (!canUpload()) return '';
-  return `<div class="stuBox"><div class="stuRow">
+  if (!UPLOAD_URL) return '';
+  if (!CLASS) return `<div class="stuBox practice"><div class="stuRow">
+    <span class="mode">自己練習中</span>
+    <label>老師給了課堂碼？<input class="w5" id="pinIn" inputmode="numeric" maxlength="6" placeholder="6 位數字" autocomplete="off"></label>
+    <button class="btn small primary" data-act="join" ${JOIN.busy ? 'disabled' : ''}>${JOIN.busy ? '確認中…' : '加入課堂'}</button>
+  </div>${JOIN.err ? `<div class="upStat err">${esc(JOIN.err)}</div>` : ''}</div>`;
+  const who = [CLASS.teacher, CLASS.label].filter(Boolean).map(esc).join('・');
+  return `<div class="stuBox"><div class="stuRow joined">
+    <span class="mode on">課堂 ${esc(CLASS.pin)}</span>${who ? `<span class="muted">${who}</span>` : ''}
+    <button class="btn small ghost" data-act="leave">離開</button>
+  </div><div class="stuRow">
     <label>班級<input class="w3" data-s="cls" value="${esc(STU.cls)}" maxlength="12" placeholder="601" autocomplete="off"></label>
     <label>小組<select data-s="grp"><option value="">—</option>${Array.from({ length: 12 }, (_, i) => `<option ${+STU.grp === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
     <label>座號<input class="w2" data-s="seat" type="number" inputmode="numeric" min="1" max="60" value="${esc(STU.seat)}"></label>
-    <label>上傳代碼<input class="w5" data-s="code" value="${esc(STU.code)}" maxlength="20" autocomplete="off"></label>
-  </div><div class="upStat" id="upStat"></div></div>`;
+  </div>${JOIN.err ? `<div class="upStat err">${esc(JOIN.err)}</div>` : ''}<div class="upStat" id="upStat"></div></div>`;
 }
 window.addEventListener('online', () => flushUp());
 if (window.PSP) $('#homeLink').hidden = false;   // 放在網站上時，顯示回首頁的連結
@@ -885,7 +940,7 @@ function renderRecords(){
     h += `<tr><td>${i + 1}</td><td>${r.date !== d0 ? esc(r.date.slice(5)) + " " : ""}${fmt12(r.time)}</td><td>${esc(r.dir)}</td><td>${r.alt === '' ? '' : esc(r.alt) + '°'}</td>`;
     if (show){ const g = grade(r);
       h += `<td class="${g.dirPts ? 'good' : 'badc'}">${dirOf(r.ref.az)}<span class="muted">（${Math.round(r.ref.az)}°）</span></td><td class="${cls(g.altPts, 5)}">${Math.round(r.ref.alt)}°</td><td>${g.pts}／10</td>`; }
-    else h += `<td class="noprint">${canUpload() ? (r.up ? '<span class="upMark ok">已上傳</span>' : '<span class="upMark">待上傳</span>') : ''}<button class="btn small" data-del="${i}" aria-label="刪除第 ${i + 1} 筆">刪除</button></td>`;
+    else h += `<td class="noprint">${r.pin && UPLOAD_URL ? (r.up ? '<span class="upMark ok">已上傳</span>' : '<span class="upMark">待上傳</span>') : ''}<button class="btn small" data-del="${i}" aria-label="刪除第 ${i + 1} 筆">刪除</button></td>`;
     h += `</tr>`;
   });
   h += `</table></div>`;
@@ -962,8 +1017,9 @@ const ACT = {
     const r = { id: newId(), date: twDate(ms), time: fmtMin(Math.floor(twMin(ms))), dir: c.dir, alt: num(c.alt), ref: { az: sun.az, alt: sun.alt } };
     S.records.push(r);
     if (canUpload()){
-      upQ.push({ qid: newId(), op: 'add', id: r.id, cls: STU.cls.trim(), grp: +STU.grp, seat: +STU.seat,
+      upQ.push({ qid: newId(), pin: CLASS.pin, op: 'add', id: r.id, cls: STU.cls.trim(), grp: +STU.grp, seat: +STU.seat,
         date: r.date, time: r.time, dir: r.dir, alt: r.alt, refAz: +r.ref.az.toFixed(1), refAlt: +r.ref.alt.toFixed(1) });
+      r.pin = CLASS.pin;
       saveQ();
     }
     S.cur = { dir: '', alt: '' };
@@ -974,6 +1030,8 @@ const ACT = {
   resume(){ S.done = false; renderPanel(); renderRecords(); },
   csv(){ exportCSV(); },
   upload(){ UP.err = ''; flushUp(); },
+  join(){ const i = $('#pinIn'); joinClass(i ? i.value : ''); },
+  leave(){ leaveClass(); },
   print(){ window.print(); },
   restart(){ start(); }
 };
@@ -986,21 +1044,21 @@ $('#records').addEventListener('click', e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const [r] = S.records.splice(+b.dataset.del, 1);
   let msg = '已刪除這筆紀錄。';
-  if (r && canUpload()){
+  if (r && UPLOAD_URL && r.pin){
     const k = upQ.findIndex(q => q.op === 'add' && q.id === r.id);
     if (k >= 0 && !(UP.busy)) upQ.splice(k, 1);                    // 還沒送出：直接取消
-    else { upQ.push({ qid: newId(), op: 'del', id: r.id }); msg = '已刪除這筆紀錄，也會通知老師的試算表刪除。'; }
+    else if (r.up || UP.busy) { upQ.push({ qid: newId(), pin: r.pin, op: 'del', id: r.id }); msg = '已刪除這筆紀錄，也會通知老師的課堂刪除。'; }
     saveQ(); flushUp();
   }
   renderRecords(); renderPanel(); toast(msg);
 });
 panel.addEventListener('input', e => {
   const k = e.target.dataset.s; if (!k) return;
-  STU[k] = e.target.value; store('sunsim3d-stu', STU);
-  if (k === 'code') UP.err = '';
+  STU[k] = e.target.value; saveStu();
   renderUp();
 });
-panel.addEventListener('change', e => { if (e.target.dataset.s === 'code' && upQ.length) flushUp(); });
+panel.addEventListener('keydown', e => { if (e.target.id === 'pinIn' && e.key === 'Enter'){ e.preventDefault(); ACT.join(); } });
+panel.addEventListener('input', e => { if (e.target.id === 'pinIn') e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 6); });
 panel.addEventListener('pointerdown', e => { if (e.target.id === 'clkRange') rangeDrag = true; });
 panel.addEventListener('input', e => {
   const f = e.target.dataset.f; if (f){ S.cur[f] = e.target.value; return; }
@@ -1088,6 +1146,11 @@ dlg.addEventListener('click', e => {
 /* ================= 開始 ================= */
 resize(); start(); camPreset('wide', true); requestAnimationFrame(frame);
 flushUp();   // 上次沒送出的紀錄，開頁時再送一次
+{ // 用老師的課堂連結（?pin=）打開，或上次加入的課堂還沒結束 → 自動加入
+  const q = new URLSearchParams(location.search).get('pin');
+  if (UPLOAD_URL && q) joinClass(q, false);
+  else if (UPLOAD_URL && STU.pin) joinClass(STU.pin, true);
+}
 </script>
 </body>
 </html>
