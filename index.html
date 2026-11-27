@@ -54,6 +54,14 @@ section.info h2{font-size:21px;margin:0 0 10px}
 .cols h3{margin:0 0 6px;font-size:17px}
 .cols p{margin:0;color:var(--muted);font-size:15.5px}
 footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
+.join{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;max-width:560px}
+.join label{font-weight:700}
+.join input{font:inherit;font-size:22px;letter-spacing:4px;width:7.2em;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px;background:#fff;color:var(--ink)}
+.join input:focus{outline:2px solid var(--sky);border-color:var(--sky)}
+.join button{font:inherit;border:0;cursor:pointer}
+.join .msg{flex-basis:100%;margin:0;font-size:15px;color:var(--muted)}
+.join .msg.err{color:#b3261e}
+nav a.tea{color:var(--sun);font-weight:700}
 @media (max-width:600px){ nav{margin-left:0;width:100%} .hero{padding:30px 0 16px} }
 </style>
 </head>
@@ -63,13 +71,19 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" fill="#e8892b"/><g stroke="#e8892b" stroke-width="5" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/></g></svg>
     <span><b>Popular Science Party</b><small>PSP・數位科學教具</small></span>
   </a>
-  <nav><a href="#tools">教具</a><a href="#about">使用說明</a></nav>
+  <nav><a href="#tools">教具</a><a href="#about">使用說明</a><a class="tea" href="teacher/">老師專區</a></nav>
 </div></header>
 
 <main class="wrap">
   <section class="hero">
     <h1>把科學帶到<em>每一堂課</em></h1>
     <p>給課堂使用的數位科學教具。學生可以在 3D 環境中實際操作、觀察和記錄；天候不佳或器材不足時，也能照常練習。</p>
+    <form class="join" id="join" hidden>
+      <label for="pin">老師給了課堂碼？</label>
+      <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 位數字" autocomplete="off" aria-describedby="joinMsg">
+      <button class="btn" type="submit">加入課堂</button>
+      <p class="msg" id="joinMsg" role="status">沒有課堂碼也可以直接從下面打開教具，自己練習。</p>
+    </form>
   </section>
 
   <div class="filters" id="filters" role="group" aria-label="依階段篩選"></div>
@@ -79,25 +93,19 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
     <h2>使用說明</h2>
     <div class="cols">
       <div><h3>直接開啟就能用</h3><p>不用安裝、不用登入。電腦、平板、手機都可以使用，畫面會自動調整。</p></div>
-      <div><h3>學生紀錄交給老師</h3><p>有上傳功能的教具，學生填班級、小組、座號和老師給的上傳代碼後，紀錄會自動送到老師的試算表，並依班級整理好。</p></div>
-      <div><h3>不收集姓名</h3><p>只收班級、小組、座號和觀測數據，不收姓名，也不收 Email。</p></div>
+      <div><h3>老師開課，學生輸入課堂碼</h3><p>老師在「老師專區」用 Google 帳號登入，按「開始一堂課」就會得到課堂碼和 QR code。學生輸入課堂碼、填班級座號後，每筆紀錄都會送給老師，下課後可下載 Excel。</p></div>
+      <div><h3>不收集學生姓名</h3><p>學生不用帳號，只收班級、小組、座號和觀測數據，不收姓名，也不收 Email。</p></div>
     </div>
   </section>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Popular Science Party（PSP）</div></footer>
 
+<script src="config.js"></script>
+<script src="psp.js"></script>
 <script>
-/* 教具清單：新增教具時，在這裡加一筆 */
-const TOOLS = [
-  {
-    href: 'sun-observer/',
-    title: '太陽觀測模擬器',
-    desc: '用竿子、細繩和指北針觀測太陽：轉動方位盤對準北方，判斷太陽方位，再用量角器量出高度角。時間跟著真實時鐘走，也可以自己調整。',
-    level: '國小', topic: '天文', tags: ['3D 操作', '學生紀錄上傳'],
-    art: 'sun'
-  }
-];
+/* 教具清單在 psp.js */
+const TOOLS = PSP.TOOLS;
 
 const ART = {
   sun: `<svg viewBox="0 0 320 180" aria-hidden="true">
@@ -129,6 +137,25 @@ function render(){
 document.getElementById('filters').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b){ cur = b.dataset.l; render(); } });
 document.getElementById('yr').textContent = new Date().getFullYear();
 render();
+
+/* 輸入課堂碼加入 */
+const joinF = document.getElementById('join'), pinI = document.getElementById('pin'), jMsg = document.getElementById('joinMsg');
+if (PSP.ready()) joinF.hidden = false;
+const q = new URLSearchParams(location.search).get('pin');
+if (q) pinI.value = q.replace(/\D/g, '').slice(0, 6);
+pinI.addEventListener('input', () => { pinI.value = pinI.value.replace(/\D/g, '').slice(0, 6); });
+joinF.addEventListener('submit', async e => {
+  e.preventDefault();
+  const pin = pinI.value;
+  const say = (t, err) => { jMsg.textContent = t; jMsg.className = 'msg' + (err ? ' err' : ''); };
+  if (!/^\d{6}$/.test(pin)) return say('課堂碼是 6 位數字。', true);
+  say('確認中…');
+  try {
+    const r = await PSP.api({ op: 'join', pin });
+    if (!PSP.tool(r.tool)) return say('這個課堂用的教具還沒放上網站。', true);
+    location.href = PSP.joinUrl(r.tool, pin);
+  } catch (err) { say(err.message, true); }
+});
 </script>
 </body>
 </html>
