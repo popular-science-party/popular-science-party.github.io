@@ -101,6 +101,16 @@ td.good{color:var(--ok);font-weight:700}
 td.mid{color:var(--sun);font-weight:700}
 td.badc{color:var(--bad);font-weight:700}
 .tablewrap{overflow-x:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair .field{min-width:0}
+td .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;white-space:nowrap}
+td.mid{color:var(--sun)}
+.passBadge{display:inline-block;margin-left:10px;padding:3px 12px;border-radius:999px;font-size:17px;font-weight:700;vertical-align:middle}
+.passBadge.ok{background:#e7f3ec;color:var(--ok)}.passBadge.no{background:#fbe9e6;color:var(--bad)}
+.stepSum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:15px}
+.stepSum b{color:var(--ink)}
+.notes{margin:6px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
+.rubric td{text-align:left}
 .muted{color:var(--muted);font-size:14.5px}
 .score{font-size:46px;font-weight:800;color:var(--sky);line-height:1.1}
 #chart{margin-top:12px;max-width:720px}
@@ -276,7 +286,7 @@ const S = {
   offset: 0, offsetTo: 0, done: false,
   plateRot: 0, needle: 0, needleV: 0, settled: false, settleT: 0,
   strEnd: null, locked: false,
-  cur: { dir: '', alt: '' }, records: [], cwa: null
+  cur: { sdir: '', dir: '', alt: '' }, records: [], cwa: null
 };
 
 /* ================= 課堂上傳（課堂碼） =================
@@ -314,7 +324,7 @@ async function joinClass(pin, quiet){
       if (STU.pin === pin){ STU.pin = ''; saveStu(); }
       CLASS = null; if (quiet) JOIN.err = '上次的課堂：' + JOIN.err + '現在是自己練習。';
     } else {
-      CLASS = { pin, teacher: r.teacher || '', label: r.label || '' };
+      CLASS = { pin, teacher: r.teacher || '', label: r.label || '', pass: r.pass >= 1 && r.pass <= 100 ? +r.pass : 0 };
       STU.pin = pin; saveStu();
       if (!quiet) toast('已加入課堂！填好班級、小組、座號，按「記錄」就會送給老師。');
     }
@@ -888,7 +898,7 @@ function hintNow(sun){
   // 學生已經在拉細繩：不論順序，直接給量角器相關的提示
   if (S.strEnd || (drag && drag.type === 'str')){
     if (!S.strEnd || S.strEnd.distanceTo(shadowTip(tipTmp)) > Math.max(.12, tipTmp.length() * .03)) return ['tip' + aligned, '細繩的末端要剛好碰到<b>影子的最末端</b>。時間過了影子會移動，記得再調整繩結。' + remind];
-    return ['read' + aligned, '按上方「<b>看量角器</b>」。量角器 <b>0 度那一邊朝向竿子</b>，讀出細繩對到的刻度，就是太陽的<b>高度角</b>（下方有放大鏡）。填好太陽方位和高度角後，按「記錄」。' + remind];
+    return ['read' + aligned, '按上方「<b>看量角器</b>」。量角器 <b>0 度那一邊朝向竿子</b>，讀出細繩對到的刻度，就是太陽的<b>高度角</b>（下方有放大鏡）。填好影子方位、太陽方位和高度角後，按「記錄」。' + remind];
   }
   if (!S.settled) return ['needle', '先觀察<b>指北針</b>：等指針完全靜止，<b style="color:#c0392b">紅色</b>那一端指的就是<b>北方</b>。'];
   if (!aligned && S.locked) return ['plateLocked', '方位盤現在是<b>固定</b>的，轉不動。要調整方向，先按畫面右上角的<b>鎖頭</b>解除固定。'];
@@ -920,14 +930,16 @@ function renderPanel(){
       ? '畫面操作：單指拖曳＝旋轉視角；兩指捏合＝拉近拉遠；兩指一起拖動＝移動畫面。'
       : '畫面操作：左鍵拖曳＝旋轉視角；滾輪＝拉近拉遠；右鍵拖曳（或按住 Shift 拖曳）＝移動畫面。'}</p>`;
   if (!S.done){
-    h += `<div class="field"><label for="fdir">太陽的方位</label>
-        <select id="fdir" data-f="dir"><option value="">請選擇</option>${DIRS.map(d => `<option ${S.cur.dir === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+    const opts = k => `<option value="">請選擇</option>${DIRS.map(d => `<option ${S.cur[k] === d ? 'selected' : ''}>${d}</option>`).join('')}`;
+    h += `<div class="pair"><div class="field"><label for="fsdir">影子的方位</label><select id="fsdir" data-f="sdir">${opts('sdir')}</select></div>
+        <div class="field"><label for="fdir">太陽的方位</label><select id="fdir" data-f="dir">${opts('dir')}</select></div></div>
       <div class="field"><label for="falt">高度角</label><div class="inline"><input id="falt" data-f="alt" type="number" inputmode="decimal" min="0" max="90" value="${esc(S.cur.alt)}"> 度</div></div>
       <div class="row"><button class="btn sun" id="btnRec" data-act="record">記錄</button></div>
       <div class="row"><button class="btn primary" data-act="finish" ${S.records.length ? '' : 'disabled'}>結束觀測，看結果</button></div>`;
   } else {
-    h += `<div class="score">${score()}<span style="font-size:20px"> 分</span></div>
-      <div class="hint">評分方式：每筆紀錄 10 分（太陽方位正確 5 分；高度角誤差 3° 內 5 分、6° 內 3 分），換算成 100 分。</div>
+    const sc = score(), ok = sc >= passLine();
+    h += `<div class="score">${sc}<span style="font-size:20px">%</span><span class="passBadge ${ok ? 'ok' : 'no'}">${ok ? '合格' : '再試一次'}</span></div>
+      <div class="hint">評分方式：每筆紀錄看五個步驟——①對齊方位盤 20%、②影子方位 15%、③太陽方位 15%、④繩子位置 20%、⑤高度角 30%（接近正確給一半）。所有紀錄平均就是總分，${passLine()}% 以上合格。</div>
       <div class="row noprint"><button class="btn primary" data-act="resume">繼續觀測</button><button class="btn" data-act="csv">下載紀錄（CSV）</button><button class="btn" data-act="print">列印</button><button class="btn" data-act="restart">清除紀錄重新開始</button></div>`;
   }
   panel.innerHTML = h; clockKey = ''; hintKey = ''; renderUp();
@@ -937,29 +949,64 @@ function renderChips(){
   $('#chips').innerHTML = `<label class="chip" title="${lock ? '已經有紀錄了，要換地點請先「清除紀錄重新開始」' : '選擇觀測地點'}">地點 <select id="citySel" aria-label="觀測地點" ${lock ? 'disabled' : ''}>${CITIES.map(c => `<option ${c[0] === CITY ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label><span class="chip">北緯 <b>${LAT.toFixed(2)}°</b>　東經 <b>${LON.toFixed(2)}°</b></span>`;
   const f = $('#footLoc'); if (f) f.textContent = `${CITY}（北緯 ${LAT.toFixed(2)}°、東經 ${LON.toFixed(2)}°）`;
 }
+/* 五個步驟的評分（老師試算表 Code.gs 用同一套標準） */
+const STEPS = [
+  { name: '對齊方位盤', w: 20, rule: '指北針紅色指針和紙上「北」相差 5° 內；10° 內給一半' },
+  { name: '影子方位', w: 15, rule: '和竿影實際方向相差 30° 內' },
+  { name: '太陽方位', w: 15, rule: '和太陽實際方位相差 30° 內' },
+  { name: '繩子位置', w: 20, rule: '按「記錄」時細繩末端碰到影子最末端；接近末端給一半' },
+  { name: '高度角', w: 30, rule: '和太陽實際高度角相差 3° 內；6° 內給一半' }
+];
+const passLine = () => CLASS && CLASS.pass ? CLASS.pass : 60;
 function grade(r){
-  const eAlt = Math.abs(+r.alt - r.ref.alt);
-  const dirPts = dirOk(r.dir, r.ref.az) ? 5 : 0;
-  const altPts = r.alt === '' || isNaN(eAlt) ? 0 : eAlt <= 3 ? 5 : eAlt <= 6 ? 3 : 0;
-  return { dirPts, altPts, pts: dirPts + altPts, eAlt };
+  const sAz = norm(r.ref.az + 180), eAlt = r.alt === '' ? NaN : Math.abs(+r.alt - r.ref.alt);
+  const lv = [
+    r.plate <= 5 ? 1 : r.plate <= 10 ? .5 : 0,
+    dirOk(r.sdir, sAz) ? 1 : 0,
+    dirOk(r.dir, r.ref.az) ? 1 : 0,
+    !r.str ? 0 : r.str.q <= 1 ? 1 : r.str.q <= 3 ? .5 : 0,
+    isNaN(eAlt) ? 0 : eAlt <= 3 ? 1 : eAlt <= 6 ? .5 : 0
+  ];
+  return { lv, pct: Math.round(lv.reduce((s, v, i) => s + v * STEPS[i].w, 0)), eAlt, sAz };
 }
-const score = () => S.records.length ? Math.round(S.records.reduce((s, r) => s + grade(r).pts, 0) / (10 * S.records.length) * 100) : 0;
-const cls = (p, full) => p === full ? 'good' : p > 0 ? 'mid' : 'badc';
+const score = () => S.records.length ? Math.round(S.records.reduce((s, r) => s + grade(r).pct, 0) / S.records.length) : 0;
+/* 找出學生可能卡住的地方（給老師和學生看的說明） */
+function diagnose(r){
+  const g = grade(r), out = [], i = DIRS.indexOf(r.sdir), j = DIRS.indexOf(r.dir);
+  if (i >= 0 && j >= 0 && (i + 4) % 8 !== j) out.push(`太陽應該在影子的<b>相反方向</b>（影子往${esc(r.sdir)}，太陽在${DIRS[(i + 4) % 8]}）`);
+  if (!r.str) out.push('沒有把細繩拉到影子末端');
+  else if (r.alt !== '' && Math.abs(+r.alt - r.str.alt) > 3) out.push(`填的高度角和細繩實際的角度（${r.str.alt}°）差了 ${Math.round(Math.abs(+r.alt - r.str.alt))}°，可能是量角器<b>讀錯刻度</b>`);
+  else if (g.lv[3] < 1 && g.lv[4] < 1) out.push('量角器讀得對，但<b>細繩沒拉到影子末端</b>，所以量到的角度不準');
+  if (g.lv[0] === 0) out.push(`方位盤沒有對齊北方（偏了 ${Math.round(r.plate)}°）`);
+  return out;
+}
 function renderRecords(){
   const show = S.done, d0 = S.records.length ? S.records[0].date : '';
-  let h = `<h3>太陽觀測紀錄表</h3><div class="tablewrap"><table><tr><th>次</th><th>時間</th><th>太陽方位</th><th>高度角</th>`;
-  if (show) h += `<th>參考方位</th><th>參考高度角</th><th>得分</th>`;
-  else h += `<th class="noprint"></th>`;
+  let h = `<h3>太陽觀測紀錄表</h3><div class="tablewrap"><table><tr><th>次</th><th>時間</th>`;
+  if (show) h += STEPS.map((st, k) => `<th>${'①②③④⑤'[k]}${st.name}</th>`).join('') + `<th>得分</th>`;
+  else h += `<th>影子方位</th><th>太陽方位</th><th>高度角</th><th class="noprint"></th>`;
   h += `</tr>`;
-  if (!S.records.length) h += `<tr><td colspan="${show ? 7 : 5}" class="muted">還沒有紀錄。量好之後按「記錄」，就會寫進這張表。</td></tr>`;
+  if (!S.records.length) h += `<tr><td colspan="${show ? 8 : 6}" class="muted">還沒有紀錄。量好之後按「記錄」，就會寫進這張表。</td></tr>`;
+  const mk = v => v === 1 ? ['good', '✓'] : v > 0 ? ['mid', '△'] : ['badc', '✗'];
+  const cell = (v, main, sub) => { const [c, m] = mk(v); return `<td class="${c}">${m} ${main}${sub ? `<span class="sub">${sub}</span>` : ''}</td>`; };
   S.records.forEach((r, i) => {
-    h += `<tr><td>${i + 1}</td><td>${r.date !== d0 ? esc(r.date.slice(5)) + " " : ""}${fmt12(r.time)}</td><td>${esc(r.dir)}</td><td>${r.alt === '' ? '' : esc(r.alt) + '°'}</td>`;
-    if (show){ const g = grade(r);
-      h += `<td class="${g.dirPts ? 'good' : 'badc'}">${dirOf(r.ref.az)}<span class="muted">（${Math.round(r.ref.az)}°）</span></td><td class="${cls(g.altPts, 5)}">${Math.round(r.ref.alt)}°</td><td>${g.pts}／10</td>`; }
-    else h += `<td class="noprint">${r.pin && UPLOAD_URL ? (r.up ? '<span class="upMark ok">已上傳</span>' : '<span class="upMark">待上傳</span>') : ''}<button class="btn small" data-del="${i}" aria-label="刪除第 ${i + 1} 筆">刪除</button></td>`;
+    h += `<tr><td>${i + 1}</td><td>${r.date !== d0 ? esc(r.date.slice(5)) + " " : ""}${fmt12(r.time)}</td>`;
+    if (show){ const g = grade(r), q = r.str && r.str.q;
+      h += cell(g.lv[0], g.lv[0] === 1 ? '對齊' : '沒對齊', `偏 ${Math.round(r.plate)}°`)
+        + cell(g.lv[1], esc(r.sdir || '沒填'), `參考：${dirOf(g.sAz)}`)
+        + cell(g.lv[2], esc(r.dir || '沒填'), `參考：${dirOf(r.ref.az)}（${Math.round(r.ref.az)}°）`)
+        + cell(g.lv[3], !r.str ? '沒拉繩子' : q <= 1 ? '在影子末端' : q <= 3 ? '接近末端' : '離末端太遠', '')
+        + cell(g.lv[4], r.alt === '' ? '沒填' : esc(r.alt) + '°', `參考：${Math.round(r.ref.alt)}°`)
+        + `<td><b>${g.pct}%</b></td>`; }
+    else h += `<td>${esc(r.sdir)}</td><td>${esc(r.dir)}</td><td>${r.alt === '' ? '' : esc(r.alt) + '°'}</td><td class="noprint">${r.pin && UPLOAD_URL ? (r.up ? '<span class="upMark ok">已上傳</span>' : '<span class="upMark">待上傳</span>') : ''}<button class="btn small" data-del="${i}" aria-label="刪除第 ${i + 1} 筆">刪除</button></td>`;
     h += `</tr>`;
   });
   h += `</table></div>`;
+  if (show && S.records.length){
+    h += `<div class="stepSum"><span>各步驟做對的比例：</span>${STEPS.map((st, k) => `<span>${'①②③④⑤'[k]}${st.name} <b>${Math.round(S.records.reduce((s, r) => s + grade(r).lv[k], 0) / S.records.length * 100)}%</b></span>`).join('')}</div>`;
+    const notes = S.records.map((r, i) => diagnose(r).map(t => `<li>第 ${i + 1} 筆：${t}。</li>`).join('')).join('');
+    if (notes) h += `<ul class="notes">${notes}</ul>`;
+  }
   if (show){
     const cw = S.cwa && S.cwa._city === CITY && S.records.length && S.records.every(r => r.date === S.cwa._for) ? S.cwa : null;
     h += `<p class="muted">參考值：依天文公式推算的${esc(CITY)}太陽位置${cw ? `；中央氣象署資料（${esc(cw._for)}）：日出 ${esc(cw.SunRiseTime)}、過中天 ${esc(cw.SunTransitTime)}（仰角 ${esc(deg1(cw.SunTransitAlt))}）、日沒 ${esc(cw.SunSetTime)}` : ""}。
@@ -1026,19 +1073,24 @@ const ACT = {
   record(){
     S.offset = S.offsetTo; const c = S.cur, ms = simMs(), sun = solar(ms);
     if (sun.alt <= 0){ toast('現在是晚上，太陽已經下山，沒有竿影可以記錄喔！'); return; }
-    if (!c.dir && c.alt === ''){ toast('先選太陽的方位、填高度角，再按「記錄」喔！'); return; }
+    if (!c.sdir && !c.dir && c.alt === ''){ toast('先選影子和太陽的方位、填高度角，再按「記錄」喔！'); return; }
     if (c.alt !== '' && !(+c.alt >= 0 && +c.alt <= 90)){ toast('高度角要在 0 到 90 度之間喔！'); return; }
     if (canUpload() && !stuReady()){ toast('先在上面填好班級、小組、座號，再按「記錄」喔！'); const f = $('[data-s="cls"]'); if (f) f.focus(); return; }
     const num = v => v === '' || isNaN(+v) ? '' : String(Math.round(+v * 10) / 10);
-    const r = { id: newId(), city: CITY, date: twDate(ms), time: fmtMin(Math.floor(twMin(ms))), dir: c.dir, alt: num(c.alt), ref: { az: sun.az, alt: sun.alt } };
+    // 按下「記錄」當下的操作狀態：方位盤偏差、細繩末端離影子末端多遠（1 以內＝碰到末端）、細繩實際角度
+    const tip = shadowTip(new V3()), sa = strAngle();
+    const r = { id: newId(), city: CITY, date: twDate(ms), time: fmtMin(Math.floor(twMin(ms))), sdir: c.sdir, dir: c.dir, alt: num(c.alt), ref: { az: sun.az, alt: sun.alt },
+      plate: Math.round(Math.abs(sdiff(S.plateRot, 0)) * 10) / 10,
+      str: S.strEnd ? { q: Math.round(S.strEnd.distanceTo(tip) / Math.max(.12, tip.length() * .03) * 100) / 100, alt: Math.round(sa * 10) / 10 } : null };
     S.records.push(r);
     if (canUpload()){
       upQ.push({ qid: newId(), pin: CLASS.pin, op: 'add', id: r.id, cls: STU.cls.trim(), grp: +STU.grp, seat: +STU.seat,
-        city: r.city, date: r.date, time: r.time, dir: r.dir, alt: r.alt, refAz: +r.ref.az.toFixed(1), refAlt: +r.ref.alt.toFixed(1) });
+        city: r.city, date: r.date, time: r.time, sdir: r.sdir, dir: r.dir, alt: r.alt, refAz: +r.ref.az.toFixed(1), refAlt: +r.ref.alt.toFixed(1),
+        plate: r.plate, strQ: r.str ? r.str.q : '', strAlt: r.str ? r.str.alt : '' });
       r.pin = CLASS.pin;
       saveQ();
     }
-    S.cur = { dir: '', alt: '' };
+    S.cur = { sdir: '', dir: '', alt: '' };
     toast(`已記錄 ${fmt12(r.time)} 的觀測。`);
     renderPanel(); renderRecords(); renderChips(); flushUp();
   },
@@ -1085,17 +1137,20 @@ panel.addEventListener('change', e => {
 });
 
 function exportCSV(){
-  const rows = [['地點', CITY], ['總分', score()], [],
-    ['次', '日期', '時間', '太陽方位', '高度角', '參考方位', '參考方位角', '參考高度角', '高度角誤差', '得分(10)']];
+  const sc = score();
+  const rows = [['地點', CITY], ['總分(%)', sc], ['合格分數', passLine()], ['結果', sc >= passLine() ? '合格' : '未合格'], [],
+    ['次', '日期', '時間', '方位盤偏差', '影子方位', '參考影子方位', '太陽方位', '參考方位', '參考方位角', '繩子離影子末端(1以內=碰到)', '繩子角度', '高度角', '參考高度角', '高度角誤差']
+      .concat(STEPS.map((st, k) => '①②③④⑤'[k] + st.name + '(%)'), ['得分(%)', '說明'])];
   S.records.forEach((r, i) => { const g = grade(r);
-    rows.push([i + 1, r.date, r.time, r.dir, r.alt, dirOf(r.ref.az), r.ref.az.toFixed(1), r.ref.alt.toFixed(1), isNaN(g.eAlt) ? '' : g.eAlt.toFixed(1), g.pts]); });
+    rows.push([i + 1, r.date, r.time, r.plate, r.sdir, dirOf(g.sAz), r.dir, dirOf(r.ref.az), r.ref.az.toFixed(1), r.str ? r.str.q : '', r.str ? r.str.alt : '', r.alt, r.ref.alt.toFixed(1), isNaN(g.eAlt) ? '' : g.eAlt.toFixed(1)]
+      .concat(g.lv.map(v => v * 100), [g.pct, diagnose(r).join('；').replace(/<[^>]+>/g, '')])); });
   const csv = '﻿' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `太陽觀測_${cityShort()}_${S.records.length ? S.records[0].date : curDate()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function start(){
-  Object.assign(S, { done: false, records: [], cur: { dir: '', alt: '' }, strEnd: null, locked: false });
+  Object.assign(S, { done: false, records: [], cur: { sdir: '', dir: '', alt: '' }, strEnd: null, locked: false });
   S.plateRot = norm(70 + Math.random() * 220);          // 方位盤紙一開始隨意擺放
   S.needle = norm((Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 60));
   S.needleV = 0; S.settled = false; S.settleT = 0;
@@ -1112,6 +1167,9 @@ function dlgHTML(){
     <div class="row"><button class="btn" id="tf">載入氣象署日出日沒資料</button></div>
     <p class="muted" id="cwaMsg">授權碼可在中央氣象署「氣象資料開放平臺」免費申請。資料集：A-B0062-001 日出日沒時刻。</p>
   </fieldset>
+  <details class="keyBox"><summary>評分標準（學生按「結束觀測」後看到的分數）</summary>
+    <table class="rubric"><tr><th>步驟</th><th>配分</th><th>怎麼判斷</th></tr>${STEPS.map((st, k) => `<tr><td>${'①②③④⑤'[k]}${st.name}</td><td>${st.w}%</td><td>${st.rule}</td></tr>`).join('')}</table>
+    <p class="muted">每筆紀錄依按「記錄」那一刻的操作狀態評分，學生操作過程不受影響。所有紀錄平均是總分，${passLine()}% 以上合格${CLASS ? '' : '（合格分數由收資料試算表的「設定」分頁決定，沒加入課堂時是 60%）'}。</p></details>
   <details class="keyBox"><summary>參考答案（每小時，按這裡展開；學生使用時請先收起）</summary><div id="keyTable"></div></details>
   <div class="row" style="justify-content:flex-end"><button class="btn primary" id="tx">關閉</button></div>`;
 }
