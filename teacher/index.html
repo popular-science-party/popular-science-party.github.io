@@ -53,6 +53,7 @@ h1{font-size:clamp(26px,4.5vw,36px);margin:34px 0 6px}
 .cls .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .badge{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--leaf-soft);color:var(--leaf);margin-left:6px;font-weight:600}
 .cls.off .badge{background:#eee;color:var(--muted)}
+.cls .meta .del{color:#a3510f;font-weight:600}
 .empty{color:var(--muted);text-align:center;padding:18px;border:1.5px dashed var(--line);border-radius:14px}
 .listHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .listHead h2{margin:0}
@@ -217,7 +218,7 @@ async function load(){
     const tools = ME.tools.filter(t => PSP.tool(t.id));
     $('#tool').innerHTML = tools.map(t => `<option value="${esc(t.id)}">${esc(PSP.tool(t.id).title)}</option>`).join('');
     $('#startBtn').disabled = !tools.length;
-    $('#hoursNote').textContent = `課堂開始後 ${ME.hours} 小時自動結束，也可以提早按「結束課堂」。結束後學生就不能再上傳，但你隨時可以下載紀錄。`;
+    $('#hoursNote').textContent = `課堂開始後 ${ME.hours} 小時自動結束，也可以提早按「結束課堂」。結束後學生就不能再上傳；紀錄會保存 ${ME.keepDays || 180} 天，之後自動刪除，請記得在那之前下載 Excel。`;
     renderList(); say($('#listMsg'), '');
   } catch (e) {
     if (e.code === 'pending' || e.code === 'denied'){ view('login'); say($('#loginMsg'), e.message, e.code === 'pending' ? 'ok' : 'err'); token = null; ss.set('psp-idtoken', null); renderGoogleBtn(); }
@@ -237,7 +238,7 @@ function renderList(){
       <div class="meta">
         <b>${esc(c.label || '（未命名）')}</b><span class="badge">${c.active ? '進行中' : '已結束'}</span>
         <div>${esc(toolTitle(c.tool))}・${esc(c.created)} 開始${c.active ? '・' + esc(c.expires.slice(5)) + ' 自動結束' : ''}</div>
-        <div>已收到 <b>${c.count}</b> 筆紀錄</div>
+        <div>已收到 <b>${c.count}</b> 筆紀錄${c.deleteOn ? `・<span class="${c.active ? '' : 'del'}">${c.active ? '下課後保存 ' + ME.keepDays + ' 天' : esc(c.deleteOn) + ' 自動刪除，請在那之前下載'}</span>` : ''}</div>
       </div>
       <div class="acts">
         ${c.active ? `<button class="btn small" data-a="show" data-pin="${c.pin}">投影</button><button class="btn ghost small" data-a="copy" data-pin="${c.pin}">複製學生連結</button>` : ''}
