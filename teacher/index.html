@@ -57,6 +57,7 @@ h1{font-size:clamp(26px,4.5vw,36px);margin:34px 0 6px}
 .empty{color:var(--muted);text-align:center;padding:18px;border:1.5px dashed var(--line);border-radius:14px}
 .listHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .listHead h2{margin:0}
+.auto{font-size:13px;margin-right:4px}
 .dev{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .dev input{font:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
 ul.notes{margin:8px 0 0;padding-left:1.2em;color:var(--muted);font-size:15px}
@@ -130,6 +131,7 @@ footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
       <div class="listHead">
         <h2>我的課堂</h2>
         <div>
+          <span class="muted auto" id="autoNote"></span>
           <button class="btn ghost small" id="refresh" type="button">重新整理</button>
           <button class="btn ghost small" id="dlAll" type="button">下載全部紀錄</button>
         </div>
@@ -219,7 +221,7 @@ async function load(){
     $('#tool').innerHTML = tools.map(t => `<option value="${esc(t.id)}">${esc(PSP.tool(t.id).title)}</option>`).join('');
     $('#startBtn').disabled = !tools.length;
     $('#hoursNote').textContent = `課堂開始後 ${ME.hours} 小時自動結束，也可以提早按「結束課堂」。結束後學生就不能再上傳；紀錄會保存 ${ME.keepDays || 180} 天，之後自動刪除，請記得在那之前下載 Excel。`;
-    renderList(); say($('#listMsg'), '');
+    lastSync = Date.now(); authStale = false; renderList(); noteAuto(); say($('#listMsg'), '');
   } catch (e) {
     if (e.code === 'pending' || e.code === 'denied'){ view('login'); say($('#loginMsg'), e.message, e.code === 'pending' ? 'ok' : 'err'); token = null; ss.set('psp-idtoken', null); renderGoogleBtn(); }
     else if (e.code !== 'auth') say($('#listMsg'), e.message, 'err');
@@ -228,6 +230,7 @@ async function load(){
 
 /* ---------- 課堂列表 ---------- */
 const toolTitle = id => (PSP.tool(id) || {}).title || id;
+const received = c => c.students != null ? `已有 <b>${c.students}</b> 位學生上傳，共 <b>${c.count}</b> 筆紀錄` : `已收到 <b>${c.count}</b> 筆紀錄`;
 function renderList(){
   const L = ME.classes;
   $('#dlAll').disabled = !L.length;
@@ -238,7 +241,7 @@ function renderList(){
       <div class="meta">
         <b>${esc(c.label || '（未命名）')}</b><span class="badge">${c.active ? '進行中' : '已結束'}</span>
         <div>${esc(toolTitle(c.tool))}・${esc(c.created)} 開始${c.active ? '・' + esc(c.expires.slice(5)) + ' 自動結束' : ''}</div>
-        <div>已收到 <b>${c.count}</b> 筆紀錄${c.deleteOn ? `・<span class="${c.active ? '' : 'del'}">${c.active ? '下課後保存 ' + ME.keepDays + ' 天' : esc(c.deleteOn) + ' 自動刪除，請在那之前下載'}</span>` : ''}</div>
+        <div>${received(c)}${c.deleteOn ? `・<span class="${c.active ? '' : 'del'}">${c.active ? '下課後保存 ' + ME.keepDays + ' 天' : esc(c.deleteOn) + ' 自動刪除，請在那之前下載'}</span>` : ''}</div>
       </div>
       <div class="acts">
         ${c.active ? `<button class="btn small" data-a="show" data-pin="${c.pin}">投影</button><button class="btn ghost small" data-a="copy" data-pin="${c.pin}">複製學生連結</button>` : ''}
@@ -275,7 +278,7 @@ $('#startF').addEventListener('submit', async e => {
     const r = await call({ op: 'start', tool: $('#tool').value, label: $('#label').value.trim() });
     $('#label').value = '';
     say($('#startMsg'), `已開始！課堂碼 ${r.cls.pin}`, 'ok');
-    ME.classes.unshift(r.cls); renderList(); openShow(r.cls);
+    ME.classes.unshift(r.cls); renderList(); noteAuto(); openShow(r.cls);
   } catch (err) { say($('#startMsg'), err.message, 'err'); }
   btn.disabled = false;
 });
@@ -304,7 +307,7 @@ async function download(pin, btn){
 }
 
 /* ---------- 投影畫面 ---------- */
-let showTimer = 0, showing = null;
+let showing = null;
 function openShow(c){
   showing = c;
   const url = PSP.joinUrl(c.tool, c.pin);
@@ -314,15 +317,35 @@ function openShow(c){
   $('#qr').innerHTML = '';
   if (window.QRCode) new QRCode($('#qr'), { text: url, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
   else $('#qr').textContent = url;
-  showCount(c.count);
+  showCount(c);
   $('#show').hidden = false; $('#showClose').focus();
-  clearInterval(showTimer);
-  showTimer = setInterval(async () => {
-    try { const r = await call({ op: 'me' }); ME = r; const x = r.classes.find(k => k.pin === c.pin); if (x) showCount(x.count); renderList(); } catch (e) {}
-  }, 15000);
 }
-function showCount(n){ $('#showCnt').textContent = n ? `已收到 ${n} 筆紀錄` : '等待學生加入…'; }
-function closeShow(){ $('#show').hidden = true; clearInterval(showTimer); showing = null; }
+function showCount(c){ $('#showCnt').textContent = !c.count ? '等待學生上傳…' : c.students != null ? `已有 ${c.students} 位學生上傳，共 ${c.count} 筆紀錄` : `已收到 ${c.count} 筆紀錄`; }
+function closeShow(){ $('#show').hidden = true; showing = null; }
+
+/* ---------- 自動更新：有進行中的課堂時，每 15 秒更新人數和筆數 ---------- */
+const AUTO_MS = 15000;
+let autoBusy = false, lastSync = 0, authStale = false;
+async function autoRefresh(force){
+  if (autoBusy || authStale || !ME || $('#app').hidden || document.hidden) return;
+  if (!force && !showing && !ME.classes.some(c => c.active)) return;
+  autoBusy = true;
+  try {
+    // 直接呼叫 PSP.api：登入過期時不要把老師踢回登入畫面，只停止自動更新
+    const r = await PSP.api({ idToken: token, op: 'me' }); ME = r; lastSync = Date.now();
+    if (showing){ const x = r.classes.find(k => k.pin === showing.pin); if (x) showCount(x); }
+    // 老師正在按「確定結束？」時先不重畫，免得按鈕被換掉
+    if (!document.querySelector('#list .sure')) renderList();
+  } catch (e) { if (e.code === 'auth') authStale = true; }
+  autoBusy = false; noteAuto();
+}
+function noteAuto(){
+  const on = ME && ME.classes.some(c => c.active);
+  const t = lastSync ? new Date(lastSync).toTimeString().slice(0, 8) : '';
+  $('#autoNote').textContent = authStale ? '登入已過期，按「重新整理」再登入' : on ? `每 15 秒自動更新${t ? '・' + t : ''}` : '';
+}
+setInterval(autoRefresh, AUTO_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 5000) autoRefresh(true); });
 $('#showClose').addEventListener('click', closeShow);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#show').hidden) closeShow(); });
 
