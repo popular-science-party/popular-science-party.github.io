@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popular Science Party（PSP）｜數位科學教具</title>
+<meta name="description" content="給課堂使用的數位科學教具：3D 模擬、實際操作、學生紀錄自動彙整。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23e8892b'/%3E%3Cg stroke='%23e8892b' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M12 52l6-6M46 18l6-6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#faf6ee; --card:#fffdf8; --ink:#2b2a27; --muted:#6b675e; --line:#e4dccb;
+  --sky:#2f6f9f; --sky-soft:#e6f0f7; --sun:#d9701a; --sun-soft:#fdf0e2; --leaf:#2e7d4f; --leaf-soft:#e7f3ec;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+a{color:var(--sky)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{padding:18px 0;border-bottom:1px solid var(--line);background:var(--card)}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo b{font-size:20px;letter-spacing:.2px}
+.logo small{display:block;font-size:13px;color:var(--muted);line-height:1.2}
+nav{margin-left:auto;display:flex;gap:16px;font-size:15.5px}
+nav a{text-decoration:none;color:var(--muted)}
+nav a:hover{color:var(--ink)}
+.hero{padding:44px 0 26px}
+.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:0 0 12px}
+.hero h1 em{font-style:normal;color:var(--sun)}
+.hero p{max-width:640px;color:var(--muted);margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink);min-height:40px}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:16/9;background:linear-gradient(180deg,#bcdcf2 0%,#e9f3fa 62%,#d9cdb5 62%,#cbbd9f 100%);position:relative}
+.thumb svg{position:absolute;inset:0;width:100%;height:100%}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:var(--sky-soft);color:var(--sky)}
+.tag.g{background:var(--sun-soft);color:#a3510f}
+.tag.d{background:var(--leaf-soft);color:var(--leaf)}
+.card h2{font-size:20px;margin:2px 0 0}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+.go{margin-top:auto;padding-top:8px;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:12px;background:var(--sun);color:#fff;text-decoration:none;font-weight:700}
+.btn:hover{filter:brightness(1.05)}
+.soon{border-style:dashed;background:transparent;justify-content:center;align-items:center;text-align:center;color:var(--muted);padding:28px;min-height:200px}
+section.info{border-top:1px solid var(--line);padding:30px 0 10px}
+section.info h2{font-size:21px;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.cols div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.cols h3{margin:0 0 6px;font-size:17px}
+.cols p{margin:0;color:var(--muted);font-size:15.5px}
+footer{padding:26px 0 40px;color:var(--muted);font-size:14px}
+@media (max-width:600px){ nav{margin-left:0;width:100%} .hero{padding:30px 0 16px} }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./">
+    <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" fill="#e8892b"/><g stroke="#e8892b" stroke-width="5" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/></g></svg>
+    <span><b>Popular Science Party</b><small>PSP・數位科學教具</small></span>
+  </a>
+  <nav><a href="#tools">教具</a><a href="#about">使用說明</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>把科學帶到<em>每一堂課</em></h1>
+    <p>給課堂使用的數位科學教具。學生可以在 3D 環境中實際操作、觀察和記錄；天候不佳或器材不足時，也能照常練習。</p>
+  </section>
+
+  <div class="filters" id="filters" role="group" aria-label="依階段篩選"></div>
+  <section class="grid" id="tools" aria-live="polite"></section>
+
+  <section class="info" id="about">
+    <h2>使用說明</h2>
+    <div class="cols">
+      <div><h3>直接開啟就能用</h3><p>不用安裝、不用登入。電腦、平板、手機都可以使用，畫面會自動調整。</p></div>
+      <div><h3>學生紀錄交給老師</h3><p>有上傳功能的教具，學生填班級、小組、座號和老師給的上傳代碼後，紀錄會自動送到老師的試算表，並依班級整理好。</p></div>
+      <div><h3>不收集姓名</h3><p>只收班級、小組、座號和觀測數據，不收姓名，也不收 Email。</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Popular Science Party（PSP）</div></footer>
+
+<script>
+/* 教具清單：新增教具時，在這裡加一筆 */
+const TOOLS = [
+  {
+    href: 'sun-observer/',
+    title: '太陽觀測模擬器',
+    desc: '用竿子、細繩和指北針觀測太陽：轉動方位盤對準北方，判斷太陽方位，再用量角器量出高度角。時間跟著真實時鐘走，也可以自己調整。',
+    level: '國小', topic: '天文', tags: ['3D 操作', '學生紀錄上傳'],
+    art: 'sun'
+  }
+];
+
+const ART = {
+  sun: `<svg viewBox="0 0 320 180" aria-hidden="true">
+    <circle cx="250" cy="42" r="17" fill="#f4b23a"/><circle cx="250" cy="42" r="27" fill="#f4b23a" opacity=".25"/>
+    <polygon points="70,150 250,150 230,128 90,128" fill="#fffdf8" stroke="#d8ccb3"/>
+    <path d="M160 139 L100 147" stroke="#3a372f" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+    <rect x="157" y="72" width="6" height="67" rx="2" fill="#e07a2c"/><ellipse cx="160" cy="139" rx="12" ry="4" fill="#f1c232"/>
+    <path d="M160 74 L100 147" stroke="#5a4a3a" stroke-width="1.6"/>
+    <circle cx="200" cy="141" r="7" fill="#fff" stroke="#c0392b" stroke-width="2"/></svg>`
+};
+
+const levels = ['全部', ...new Set(TOOLS.map(t => t.level))];
+let cur = '全部';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function render(){
+  document.getElementById('filters').innerHTML = levels.map(l => `<button class="chip" aria-pressed="${l === cur}" data-l="${esc(l)}">${esc(l)}</button>`).join('');
+  const list = TOOLS.filter(t => cur === '全部' || t.level === cur);
+  document.getElementById('tools').innerHTML = list.map(t => `
+    <article class="card">
+      <div class="thumb">${ART[t.art] || ''}</div>
+      <div class="body">
+        <div class="tags"><span class="tag g">${esc(t.level)}</span><span class="tag">${esc(t.topic)}</span>${t.tags.map(x => `<span class="tag d">${esc(x)}</span>`).join('')}</div>
+        <h2>${esc(t.title)}</h2>
+        <p>${esc(t.desc)}</p>
+        <div class="go"><a class="btn" href="${esc(t.href)}">開始使用</a></div>
+      </div>
+    </article>`).join('') + `<div class="card soon">更多教具製作中…</div>`;
+}
+document.getElementById('filters').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b){ cur = b.dataset.l; render(); } });
+document.getElementById('yr').textContent = new Date().getFullYear();
+render();
+</script>
+</body>
+</html>
