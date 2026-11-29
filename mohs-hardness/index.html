@@ -136,6 +136,8 @@ table.rec .recAt{font-size:12.5px;color:var(--ok);font-weight:600}
 .stuBox .mode.on{background:var(--ok);color:#fff}
 .stuBox .muted{color:var(--muted);font-size:14.5px}
 .upMark{font-size:12.5px;color:var(--muted)}.upMark.ok{color:var(--ok)}
+.keyBox{border:1px solid var(--line);border-radius:10px;padding:2px 12px 8px;margin:4px 0 8px;background:#fffdf8}
+.keyBox summary{cursor:pointer;font-weight:700;padding:6px 0}
 .finishRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .score{font-size:44px;font-weight:800;color:var(--sky);line-height:1.1;margin-top:10px}
 .passBadge{display:inline-block;margin-left:10px;padding:3px 12px;border-radius:999px;font-size:17px;font-weight:700;vertical-align:middle}
@@ -4128,7 +4130,14 @@ function renderUp(){
   else h = '按紀錄表的「記錄」後會自動送給老師。';
   el.className = 'upStat ' + cls; el.innerHTML = h;
 }
+/* 學生用課堂碼進入（加入中、已加入）時，藏起「教師資料」：裡面有每個代號對應的礦物 */
+function syncTeacherBtn(){
+  const hide = !!UPLOAD_URL && (!!CLASS || JOIN.busy || !!STU.pin);
+  $('#btnSet').hidden = hide;
+  if (hide && $('#dlg').open) $('#dlg').close();
+}
 function renderStu(){
+  syncTeacherBtn();
   const box = $('#stuBox'); if (!box) return;
   if (!UPLOAD_URL){ box.innerHTML = ''; return; }
   if (!CLASS){ box.innerHTML = `<div class="stuBox practice"><div class="stuRow">
@@ -5688,21 +5697,22 @@ $('#dlg').addEventListener('click', e => {
 function openDlg(){
   const rows = LETTERS.map((L, i) => { const m = MINERALS[ORDER[i]]; return `<tr><td class="c"><b>${L}</b></td><td class="c"><span class="sw" style="background:${m.swatch}"></span>${m.name}</td><td class="c">${m.h}</td><td class="hideS">${m.look}</td></tr>`; }).join('');
   $('#dlgBody').innerHTML = `<h2 id="dlgTitle">教師資料</h2>
-    <h3 style="margin:6px 0">這一盒的樣本對照</h3>
-    <p class="note" style="margin:0 0 8px">每位學生的代號對應不同（存在各自的瀏覽器裡），避免直接抄答案。</p>
+    <p class="note" style="margin:0 0 6px">每位學生的代號對應不同（存在各自的瀏覽器裡），避免直接抄答案。</p>
+    <details class="keyBox"><summary>這一盒的樣本對照（參考答案，按這裡展開；學生使用時請先收起）</summary>
     <table><thead><tr><th>代號</th><th>礦物</th><th>硬度</th><th class="hideS">外觀特徵</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">硬度範圍的參考答案依工具推得：指甲刮得傷 → 小於 2.5；銅幣刮得傷 → 2.5～3（這盒樣本沒有，是干擾選項）；鐵釘刮得傷 → 3～5.5；三種都刮不傷 → 大於 5.5。</p></details>
     <p class="note">體驗模式：3 顆（滑石、方解石、石英，每個硬度範圍一顆，用工具就分得出來）→ 通過（總分 60% 以上）後可自選 6 顆（再加石膏、螢石、正長石，每個範圍兩顆，要互相刻劃才分得出名稱）或 9 顆（全部）。各模式的紀錄分開存。目前是 <b>${MODE} 顆模式</b>。</p>
     <p class="note">工具硬度採常見數值：指甲約 2.5、銅幣約 3、鐵釘約 5.5、玻璃約 5.5，之後可依課本調整。</p>
     <h3 style="margin:14px 0 6px">評分標準（學生按「結束實驗，看結果」後看到的分數）</h3>
     <p class="note" style="margin:0 0 6px">學生每記錄一顆樣本，就用記錄當下的狀態評一次分；總分是所有記錄的平均，${passLine()}% 以上合格。實驗中不顯示分數。</p>
     <table><thead><tr><th>步驟</th><th>配分</th><th>判斷方式</th></tr></thead><tbody>${STEPS.map((s, k) => `<tr><td>${NUMS[k]}${s.name}</td><td class="c">${s.w}%</td><td>${s.rule}</td></tr>`).join('')}</tbody></table>
-    <p class="note">硬度範圍的參考答案依工具推得：指甲刮得傷 → 小於 2.5；銅幣刮得傷 → 2.5～3（這盒樣本沒有，是干擾選項）；鐵釘刮得傷 → 3～5.5；三種都刮不傷 → 大於 5.5。學生對照「摩氏硬度表」（畫面右上角或右側面板的按鈕）猜礦物名稱；同一個範圍有好幾種礦物時，要靠互相刻劃和外觀分出來。</p>
+    <p class="note">學生對照「摩氏硬度表」（畫面右上角或右側面板的按鈕）猜礦物名稱；同一個範圍有好幾種礦物時，要靠互相刻劃和外觀分出來。</p>
     <p class="note">觀察特徵（樣本上發亮的圓圈）：光澤、解理、觸感等一般性質查證自 <a href="https://minerals.net/" target="_blank" rel="noopener">minerals.net</a> 各礦物頁；顏色和形狀依這幾顆掃描標本實際看到的樣子寫，不說出名稱。</p>
     <h3 style="margin:14px 0 6px">3D 標本來源</h3>
     <p class="note" style="margin:0 0 6px">都是博物館、大學拍攝的真實礦物標本 3D 掃描，授權 CC BY 4.0；本模擬器已減面、縮小貼圖。</p>
     <ul class="note" style="margin:0;padding-left:20px">${MINERALS.map(m => { const s = SCANS[m.h]; return `<li>${m.name}：〈<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>〉${esc(s.by)}${s.change ? '，' + s.change : ''}</li>`; }).join('')}</ul>
-    <div class="dlgFoot"><button class="btn primary" type="button" id="dlgClose" autofocus>關閉</button></div>`;
-  $('#dlg').showModal();
+    <div class="dlgFoot"><button class="btn primary" type="button" id="dlgClose">關閉</button></div>`;
+  $('#dlg').showModal();   // 焦點落在第一個可操作的項目（收起的參考答案），視窗從最上面開始
 }
 $('#btnSet').addEventListener('click', openDlg);
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlgClose') $('#dlg').close(); });
