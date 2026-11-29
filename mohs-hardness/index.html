@@ -115,6 +115,42 @@ table.rec .recAt{font-size:12.5px;color:var(--ok);font-weight:600}
 .stairs{margin-top:12px}
 .stairs svg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto}
 .refBtn{position:absolute;right:10px;top:10px;z-index:4;background:rgba(255,253,248,.94);min-height:36px;padding:4px 12px;font-size:15px;font-weight:700;border-color:var(--rock);color:var(--rock)}
+.toolFab{position:absolute;left:12px;top:47%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-height:calc(100% - 24px)}
+.fabRow{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fabDisc{position:relative;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;flex:none;
+  background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(40,30,10,.18),inset 0 1px 0 rgba(255,255,255,.9);transition:transform .15s,box-shadow .15s}
+.fabDisc svg{width:32px;height:32px;display:block}
+.fabMain .fabDisc{width:58px;height:58px}
+.fabMain .fabDisc svg{width:36px;height:36px}
+.fabTag{font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(40,30,10,.12)}
+.fabMain .fabTag::after{content:' ▾';font-size:11px;color:var(--muted)}
+.fabMain[aria-expanded="true"] .fabTag::after{content:' ▴'}
+.fabRow[aria-pressed="true"] .fabDisc{background:rgba(255,236,214,.78);border-color:rgba(217,112,26,.85);box-shadow:0 0 0 3px rgba(217,112,26,.25),0 4px 14px rgba(40,30,10,.18)}
+@media (hover:hover){ .fabRow:hover .fabDisc{transform:scale(1.06)} }
+.fabRow:active .fabDisc{transform:scale(.95)}
+.fabList{position:relative;display:flex;flex-direction:column;gap:6px;padding:4px 6px 4px 2px;margin-left:4px}
+.fabList .fabRow{animation:fabIn .2s ease-out both;animation-delay:calc(var(--i) * 28ms)}
+@keyframes fabIn{from{opacity:0;transform:translateY(-8px) scale(.85)}}
+@media (prefers-reduced-motion:reduce){ .fabList .fabRow{animation:none} .fabDisc{transition:none} }
+.fabStones{position:absolute;left:60px;bottom:4px;display:flex;flex-wrap:wrap-reverse;gap:6px;width:168px}   /* 放在「另一顆樣本」右邊、往上長，不擋到下面的「手上」列 */
+.toolFab .fabTag{display:none}   /* 只用圖示；名稱放在 aria-label 和滑鼠停留提示 */
+@media (max-width:600px){ .fabDisc{width:42px;height:42px} .fabDisc svg{width:27px;height:27px} .fabMain .fabDisc{width:50px;height:50px} .fabMain .fabDisc svg{width:31px;height:31px} .fabList{gap:5px} .fabStones{left:52px} .fabTag{font-size:12.5px;padding:2px 8px} }
+.fabStones button{width:36px;height:36px;border-radius:50%;padding:0;font:inherit;font-weight:800;font-size:15px;color:var(--ink);cursor:pointer;
+  background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(40,30,10,.15)}
+.fabStones button[aria-pressed="true"]{background:rgba(255,236,214,.85);border-color:rgba(217,112,26,.85)}
+.fabStones button.inHand{opacity:.4}
+.fabBadge{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--rock);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+.noteFab{position:absolute;right:12px;top:47%;transform:translateY(-50%);z-index:4;display:flex;align-items:center;gap:10px}
+.noteDot{position:absolute;right:1px;top:1px;width:13px;height:13px;border-radius:50%;background:#e0533b;border:2px solid #fff}
+.noteCard{max-width:min(250px,62vw);padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(40,30,10,.2)}
+.noteCard p{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.45}
+.noteBtns{display:flex;flex-wrap:wrap;gap:8px}
+.noteBtns button{min-height:40px;padding:4px 14px;border-radius:999px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;background:rgba(255,255,255,.85);border:1.5px solid var(--line)}
+.noteBtns button[aria-pressed="true"]{background:var(--sun-soft);border-color:var(--sun)}
+.noteFab button:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:999px}
+.toolFab button:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:999px}
 .refLink{margin-top:8px;border-color:var(--rock);color:var(--rock);font-weight:700}
 .mohsRef{width:min(760px,calc(100% - 24px));max-height:min(88vh,860px);overflow:auto;border:0;border-radius:16px;padding:14px 18px 16px;background:var(--paper);color:var(--ink);box-shadow:0 10px 40px rgba(40,30,10,.3)}
 .mohsRef::backdrop{background:rgba(40,34,24,.25)}
@@ -138,6 +174,20 @@ table.rec .recAt{font-size:12.5px;color:var(--ok);font-weight:600}
 .upMark{font-size:12.5px;color:var(--muted)}.upMark.ok{color:var(--ok)}
 .keyBox{border:1px solid var(--line);border-radius:10px;padding:2px 12px 8px;margin:4px 0 8px;background:#fffdf8}
 .keyBox summary{cursor:pointer;font-weight:700;padding:6px 0}
+@media (max-width:600px){
+  #recTbl{min-width:0;font-size:15px}
+  #recTbl thead{display:none}
+  #recTbl tbody{display:grid;gap:10px}
+  #recTbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+  #recTbl tr.on{background:var(--rock-soft);border-color:var(--rock)}
+  #recTbl td{border:0;padding:0;text-align:left;white-space:normal;display:flex;flex-direction:column;gap:3px}
+  #recTbl td::before{content:attr(data-label);font-size:12.5px;color:var(--muted)}
+  #recTbl td.smp{grid-row:1;grid-column:1;flex-direction:row;align-items:center;font-size:18px}
+  #recTbl td.smp::before{content:'樣本 ';font-size:18px;color:var(--ink);font-weight:800;margin-right:4px}
+  #recTbl td.recTd{grid-row:1;grid-column:2;align-items:flex-end;justify-content:center}
+  #recTbl td.recTd::before{content:none}
+  #recTbl select{width:100%}
+}
 .finishRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .score{font-size:44px;font-weight:800;color:var(--sky);line-height:1.1;margin-top:10px}
 .passBadge{display:inline-block;margin-left:10px;padding:3px 12px;border-radius:999px;font-size:17px;font-weight:700;vertical-align:middle}
@@ -192,6 +242,14 @@ dialog:modal{overscroll-behavior:contain}
       <canvas id="c" aria-label="實驗桌：摩氏硬度樣本盒與測試工具（3D 畫面，可拖曳轉動）"></canvas>
       <div id="loading">正在載入礦物標本…</div>
       <button type="button" class="btn refBtn" popovertarget="mohsRef" aria-controls="mohsRef">摩氏硬度表</button>
+      <div class="noteFab" id="noteFab" hidden>
+        <div class="noteCard" id="noteCard" hidden role="group" aria-labelledby="noteQ"><p id="noteQ"></p><div class="noteBtns" id="noteBtns"></div></div>
+        <button type="button" class="fabRow" id="noteMain" aria-expanded="false" aria-controls="noteCard" aria-label="記下剛剛刻劃的結果" title="記下剛剛刻劃的結果"><span class="fabDisc"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="8" width="24" height="32" rx="3" fill="#fffdf8" stroke="#7a5a8c" stroke-width="2"/><path d="M16 17h14M16 23h14M16 29h8" stroke="#b9a7c6" stroke-width="2" stroke-linecap="round"/><path d="M27 37l2-6 11-11 4 4-11 11z" fill="#f4b23a" stroke="#a86d10" stroke-width="1.4" stroke-linejoin="round"/><path d="M27 37l2-6 4 4z" fill="#3a2e1f"/></svg><span class="noteDot" id="noteDot" hidden></span></span></button>
+      </div>
+      <div class="toolFab" id="toolFab" hidden>
+        <button type="button" class="fabRow fabMain" id="fabMain" aria-expanded="false" aria-controls="fabList"><span class="fabDisc" id="fabIco"></span><span class="fabTag" id="fabCur">手</span></button>
+        <div class="fabList" id="fabList" role="group" aria-label="選擇手上的工具" hidden></div>
+      </div>
       <div class="holdBar" id="holdBar" hidden>
         <span>手上：<b id="holdName">樣本</b></span>
         <button class="btn small" type="button" id="btnPut">放回去</button>
@@ -5076,7 +5134,7 @@ function glassPose(pressing){
 }
 function setTool(t){
   tool = t;
-  document.querySelectorAll('#toolList [data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  document.querySelectorAll('#toolList [data-tool], #fabList [data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
   canvas.classList.toggle('draw', t !== 'hand');
   rigSnap = true;
   layout();
@@ -5160,11 +5218,11 @@ function drawAt(e, start){
   if (!hit){ strokes = null; return false; }
   const obj = hit.object, p = obj.worldToLocal(hit.point.clone());
   if (tool === 'cloth'){ wipeAt(obj, p); return true; }
-  if (tool === 'stone' && (start || !strokes)) logMutual(LETTERS[toolStone], held.userData.letter);
+  if (tool === 'stone' && (start || !strokes)){ logMutual(LETTERS[toolStone], held.userData.letter); setLast({ kind: 'mut', a: LETTERS[toolStone], b: held.userData.letter }); }
   if (start || !strokes || strokes.obj !== obj){
     const kinds = strokeKinds();
     strokes = kinds.map(([c, w, o, pw]) => newStroke(obj, c, w, o, pw)); strokes.obj = obj;
-    if (tool !== 'stone') noteTest(held.userData.letter, tool, kinds, strokes);
+    if (tool !== 'stone'){ noteTest(held.userData.letter, tool, kinds, strokes); setLast({ kind: 'tool', L: held.userData.letter, t: tool }); }
   }
   strokes.forEach(s => strokeAdd(s, p, hit.localN));
   return true;
@@ -5313,13 +5371,111 @@ function renderSide(){
   $('#stoneRow').innerHTML = LETTERS.map((L, i) => { const inHand = held && held.userData.i === i; return `<button type="button" data-i="${i}" class="${inHand ? 'inHand' : ''}" aria-pressed="${i === toolStone}" aria-label="右手拿樣本 ${L}${inHand ? '（在左手上）' : ''}">${L}</button>`; }).join('');
   $('#pickRow').innerHTML = LETTERS.map((L, i) => `<button type="button" data-i="${i}" class="${held && held.userData.i === i ? 'on' : ''}" aria-pressed="${held && held.userData.i === i}">${L}</button>`).join('');
   document.querySelectorAll('#recTbl tbody tr').forEach((tr, i) => tr.classList.toggle('on', !!held && held.userData.i === i));
+  /* 畫面左側的工具列：拿著樣本時才出現 */
+  $('#toolFab').hidden = !held;
+  $('#noteFab').hidden = !held;
+  if (!held) noteOpen(false);
+  if (!held) fabOpen(false);
+  $('#fabCur').textContent = toolName();
+  $('#fabIco').innerHTML = ICON[tool] + (tool === 'stone' && toolStone >= 0 ? `<span class="fabBadge">${LETTERS[toolStone]}</span>` : '');
+  $('#fabMain').setAttribute('aria-label', '手上工具：' + toolName() + '，點一下換工具'); $('#fabMain').title = toolName();
+  $('#fabStones').hidden = tool !== 'stone';
+  $('#fabList').classList.toggle('picking', tool === 'stone');
+  $('#fabStones').innerHTML = LETTERS.map((L, i) => { const inHand = held && held.userData.i === i; return `<button type="button" data-i="${i}" class="${inHand ? 'inHand' : ''}" aria-pressed="${i === toolStone}" aria-label="右手拿樣本 ${L}${inHand ? '（在左手上）' : ''}">${L}</button>`; }).join('');
 }
-$('#stoneRow').addEventListener('click', e => {
-  const b = e.target.closest('[data-i]'); if (!b) return;
-  const i = +b.dataset.i;
-  if (held && held.userData.i === i){ toast('這顆已經拿在左手上了，換一顆吧'); return; }
+function chooseToolStone(i){
+  if (held && held.userData.i === i){ toast('這顆已經拿在左手上了，換一顆吧'); return false; }
   toolStone = i; buildStoneRig(); rigSnap = true; layout(); renderSide();
+  return true;
+}
+$('#stoneRow').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) chooseToolStone(+b.dataset.i); });
+
+/* ================= 工具圖示 ================= */
+const ICON = {
+  hand: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gHand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d3b6"/><stop offset="1" stop-color="#e3ad88"/></linearGradient></defs>
+    <path d="M15 27V13.5a2.6 2.6 0 0 1 5.2 0V24h.6V9.5a2.6 2.6 0 0 1 5.2 0V24h.6V11.5a2.6 2.6 0 0 1 5.2 0V25h.6v-9a2.6 2.6 0 0 1 5.2 0v14c0 7.2-5.3 12-12 12-4.6 0-7.4-2-9.6-5.4l-5.6-8.4a2.7 2.7 0 0 1 4.4-3.1z" fill="url(#gHand)" stroke="#b9805c" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+  nail: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gFin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9b896"/><stop offset=".5" stop-color="#f5d2b8"/><stop offset="1" stop-color="#e2a985"/></linearGradient></defs>
+    <rect x="15" y="6" width="18" height="38" rx="9" fill="url(#gFin)" stroke="#bf8761" stroke-width="1.3"/>
+    <path d="M18 14.5a6 6 0 0 1 12 0V22a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#fbe3da" stroke="#d99b87" stroke-width="1.2"/>
+    <path d="M18.5 13.5a5.5 5 0 0 1 11 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  coin: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="gCoin" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f0c08f"/><stop offset=".55" stop-color="#c98648"/><stop offset="1" stop-color="#9a5a2c"/></radialGradient></defs>
+    <circle cx="24" cy="24" r="17" fill="url(#gCoin)" stroke="#7d4520" stroke-width="1.3"/>
+    <circle cx="24" cy="24" r="12" fill="none" stroke="#8a4f26" stroke-width="1.2" opacity=".7"/>
+    <text x="24" y="29" text-anchor="middle" font-size="13" font-weight="800" fill="#7a431e" opacity=".85">1</text>
+    <path d="M14 17a12 12 0 0 1 9-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>`,
+  iron: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7dce0"/><stop offset=".5" stop-color="#8e969c"/><stop offset="1" stop-color="#5f676d"/></linearGradient></defs>
+    <g transform="rotate(45 24 24)"><rect x="21.6" y="10" width="4.8" height="26" rx="1.2" fill="url(#gIron)" stroke="#4f565b" stroke-width="1"/>
+    <path d="M21.6 36h4.8L24 43z" fill="#7d858b" stroke="#4f565b" stroke-width="1" stroke-linejoin="round"/>
+    <rect x="16.5" y="6.5" width="15" height="4.2" rx="1.8" fill="url(#gIron)" stroke="#4f565b" stroke-width="1"/>
+    <path d="M23 12v22" stroke="#fff" stroke-width="1.2" opacity=".7"/></g></svg>`,
+  glass: `<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-12 24 24)"><rect x="8" y="12" width="32" height="24" rx="2.5" fill="#d8f1ea" fill-opacity=".75" stroke="#6fb59b" stroke-width="2"/>
+    <path d="M13 31l10-14M19 32l7-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".95"/></g></svg>`,
+  cloth: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gCloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6cf63"/><stop offset="1" stop-color="#d9a332"/></linearGradient></defs>
+    <path d="M8 30c2-8 7-13 14-14 5-.7 9 1.5 12 .5 3-1 5 1 5.5 4 1 6-2 13-10 15-8 2-17 1-20-1.5-1.3-1-1.8-2.3-1.5-4z" fill="url(#gCloth)" stroke="#b07e1f" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M13 31c4-4 9-6 15-5M15 36c5-2 11-3 17-2M22 19c3 2 5 5 6 8" fill="none" stroke="#a87418" stroke-width="1.1" opacity=".6" stroke-linecap="round"/></svg>`,
+  stone: `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ddd2"/><stop offset="1" stop-color="#9c9387"/></linearGradient></defs>
+    <path d="M9 30l3-12 10-7 12 2 6 10-2 11-10 5-13-2z" fill="url(#gStone)" stroke="#76705f" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M12 18l10 5 12-10M22 23l3 16M22 23L9 30M25 39l13-5M34 13l4 21" fill="none" stroke="#76705f" stroke-width=".9" opacity=".55"/></svg>`
+};
+const FAB_ORDER = ['hand', 'nail', 'coin', 'iron', 'glass', 'cloth', 'stone'];
+$('#fabList').innerHTML = FAB_ORDER.map((k, i) => `<button type="button" class="fabRow" data-tool="${k}" aria-pressed="false" aria-label="${TOOLS[k].name}" title="${TOOLS[k].name}" style="--i:${i}"><span class="fabDisc">${ICON[k]}</span><span class="fabTag">${TOOLS[k].name}</span></button>`).join('') + '<div class="fabStones" id="fabStones" hidden></div>';
+
+/* ================= 畫面右側的「記下」：把最後一次刻劃的結果填進紀錄表 =================
+   系統不替學生判斷：按下後由學生點「會刮傷／不會」，填進下面紀錄表（或互相刻劃紀錄）對應的那一格。 */
+let LAST = null;
+const NOTE_COL = { nail: '指甲刮樣本', coin: '銅幣刮樣本', iron: '鐵釘刮樣本', glass: '樣本刮玻璃' };
+function setLast(x){ LAST = x; $('#noteDot').hidden = false; }
+function noteOpen(on){
+  $('#noteMain').setAttribute('aria-expanded', on);
+  $('#noteCard').hidden = !on;
+  if (!on) return;
+  let q, opts, cur = '';
+  if (!LAST){ q = '先用工具刮一下，再按這裡記下結果。'; opts = []; }
+  else if (LAST.kind === 'tool'){
+    q = LAST.t === 'glass' ? `剛剛：拿樣本 ${LAST.L} 刮玻璃` : `剛剛：用${TOOLS[LAST.t].name}刮樣本 ${LAST.L}`;
+    opts = ['會刮傷', '不會']; cur = (REC[LAST.L] || {})[LAST.t] || '';
+  } else {
+    q = `剛剛：用樣本 ${LAST.a} 刮樣本 ${LAST.b}`;
+    opts = ['刮得傷', '刮不傷']; const m = MUT.find(x => x.a === LAST.a && x.b === LAST.b); cur = m ? m.r : '';
+  }
+  $('#noteQ').textContent = q;
+  $('#noteBtns').innerHTML = opts.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${v}</button>`).join('');
+}
+$('#noteMain').addEventListener('click', () => noteOpen($('#noteCard').hidden));
+$('#noteBtns').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b || !LAST) return;
+  const v = b.dataset.v;
+  if (LAST.kind === 'tool'){
+    (REC[LAST.L] ||= {})[LAST.t] = v; store(K('mohs-rec'), REC); renderRecTable();
+    toast(`已填入紀錄表：樣本 ${LAST.L} 的「${NOTE_COL[LAST.t]}」＝${v}`);
+  } else {
+    const m = MUT.find(x => x.a === LAST.a && x.b === LAST.b);
+    if (m){ m.r = v; store(K('mohs-mut'), MUT); renderMutual(); }
+    toast(`已填入互相刻劃紀錄：樣本 ${LAST.a} 刮 樣本 ${LAST.b}＝${v}`);
+  }
+  $('#noteDot').hidden = true;
+  noteOpen(false); $('#noteMain').focus();
 });
+$('#noteFab').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#noteCard').hidden){ e.preventDefault(); noteOpen(false); $('#noteMain').focus(); } });
+canvas.addEventListener('pointerdown', () => { if (!$('#noteCard').hidden) noteOpen(false); }, true);
+
+/* ================= 畫面裡的工具列（左側，點一下才展開） =================
+   手機上不用捲到下面的面板就能換工具；選好就收起來，盡量不擋住樣本。右側面板的工具列照常保留、兩邊同步。 */
+function fabOpen(on){
+  $('#fabMain').setAttribute('aria-expanded', on);
+  $('#fabList').hidden = !on;
+}
+$('#fabMain').addEventListener('click', () => fabOpen($('#fabList').hidden));
+$('#fabList').addEventListener('click', e => {
+  const s = e.target.closest('#fabStones [data-i]');
+  if (s){ if (chooseToolStone(+s.dataset.i)){ fabOpen(false); $('#fabMain').focus(); } return; }
+  const b = e.target.closest('[data-tool]'); if (!b) return;
+  setTool(b.dataset.tool);
+  if (b.dataset.tool === 'stone' && toolStone < 0) return;   // 還要選右手拿哪一顆，先不收
+  fabOpen(false); $('#fabMain').focus();
+});
+$('#toolFab').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#fabList').hidden){ e.preventDefault(); fabOpen(false); $('#fabMain').focus(); } });
+canvas.addEventListener('pointerdown', () => { if (!$('#fabList').hidden) fabOpen(false); }, true);   // 點 3D 畫面就收起來
 $('#pickRow').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (held && held.userData.i === i) putBack(); else pickUp(i); });
 
 /* 觀察紀錄表：學生自己判斷、自己填，存在這台裝置的瀏覽器裡 */
@@ -5333,7 +5489,7 @@ function renderRecTable(){
   };
   const sel = (L, k, list, label) => `<select data-l="${L}" data-k="${k}" aria-label="樣本 ${L} ${label}">${list.map(v => `<option value="${v}"${(REC[L] || {})[k] === v ? ' selected' : ''}>${v || '—'}</option>`).join('')}</select>`;
   $('#recTbl').innerHTML = `<thead><tr><th>樣本</th>${REC_COLS.map(([, t]) => `<th>${t}</th>`).join('')}<th>記錄</th></tr></thead><tbody>` +
-    LETTERS.map(L => `<tr><td>${L}</td>${REC_COLS.map(([k, t]) => `<td>${sel(L, k, k === 'range' ? opts.range : k === 'name' ? opts.name : opts.scratch, t)}</td>`).join('')}<td>${recCell(L)}</td></tr>`).join('') + '</tbody>';
+    LETTERS.map(L => `<tr${held && held.userData.letter === L ? ' class="on"' : ''}><td class="smp" data-label="樣本">${L}</td>${REC_COLS.map(([k, t]) => `<td data-label="${t}">${sel(L, k, k === 'range' ? opts.range : k === 'name' ? opts.name : opts.scratch, t)}</td>`).join('')}<td class="recTd">${recCell(L)}</td></tr>`).join('') + '</tbody>';
 }
 let MUT = store(K('mohs-mut')) || [];   // [{ a: 右手（拿來刮的）, b: 左手（被刮的）, r: 學生填的結果 }]
 function logMutual(a, b){
