@@ -156,6 +156,8 @@ table.rec .recAt{font-size:12.5px;color:var(--ok);font-weight:600}
 .mohsRef::backdrop{background:rgba(40,34,24,.25)}
 .mohsRef .refHead{display:flex;align-items:center;justify-content:space-between}
 .mohsRef h2{margin:0;font-size:20px}
+.specBox{margin:10px 0 0;border-top:1px solid var(--line);padding-top:8px}
+.specBox a{display:inline-flex;align-items:center;min-height:40px;color:var(--sky);font-weight:700}
 .mohsRef .refClose{position:static;color:var(--muted);text-shadow:none}
 @supports not selector(:popover-open){ .mohsRef{display:none;position:fixed;inset:0;margin:auto;height:fit-content;z-index:50} .mohsRef.open{display:block} }
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
@@ -319,6 +321,7 @@ dialog:modal{overscroll-behavior:contain}
   <div class="refHead"><h2 id="mohsRefTitle">摩氏硬度表</h2><button type="button" class="spotX refClose" popovertarget="mohsRef" popovertargetaction="hide" aria-label="關閉摩氏硬度表">×</button></div>
   <p class="note" style="margin:0 0 6px">十種標準礦物由軟到硬排成階梯：後面的能刮傷前面的。虛線是刻劃工具的硬度。數字只代表順序，不是「硬幾倍」。</p>
   <div id="refStairs"></div>
+  <p class="specBox"><a href="specimens.html" target="_blank" rel="noopener">看真正的礦物標本（博物館、大學的 3D 掃描）<span aria-hidden="true"> ↗</span><span class="srOnly">（新分頁）</span></a></p>
 </div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
 
@@ -5552,7 +5555,7 @@ $('.refClose').addEventListener('click', () => { if (refOpener) setTimeout(() =>
 
 /* ================= 排出硬度尺（水平尺＋階梯圖） =================
    學生把樣本放到 0～10 的水平尺上（越右越硬），尺上標出工具硬度當作參考；下方依排出的順序畫成階梯。
-   位置存在 RULER（每個模式分開），目前不計分，只在「看結果」時和參考位置對照。 */
+   位置存在 RULER（每個模式分開）；按「結束實驗」時評分（佔總分 20%）並送給老師，看結果時和參考位置對照。 */
 let RULER = store(K('mohs-ruler')) || {};
 const MARKS = [[2.5, '指甲', 0], [3, '銅幣', 1], [5.5, '鐵釘、玻璃', 0]];
 const RX = v => 4 + v / 10 * 92;   // 尺上的值 → 左邊界百分比（兩端留一點空）
@@ -5656,16 +5659,30 @@ $('#rulerBox').addEventListener('keydown', e => {
 });
 function focusChip(L){ const c = document.querySelector(`#rulerBox .rchip[data-l="${L}"]`); if (c) c.focus(); }
 new ResizeObserver(() => { if (!rDrag) renderRuler(); }).observe($('#ruler'));
-/* 和參考位置（真正的硬度）對照：兩兩比前後順序 */
+/* 和參考位置（真正的硬度）對照：盒子裡的樣本兩兩比前後順序，沒排上去的不算對（和老師試算表 cleanMohsRuler_ 相同） */
+const hOfL = x => STONES[LETTERS.indexOf(x)] ? STONES[LETTERS.indexOf(x)].userData.def.h : MINERALS[ORDER[LETTERS.indexOf(x)]].h;
 function rulerCheck(){
-  const L = Object.keys(RULER), hOf = x => STONES[LETTERS.indexOf(x)] ? STONES[LETTERS.indexOf(x)].userData.def.h : MINERALS[ORDER[LETTERS.indexOf(x)]].h;
-  let ok = 0, all = 0;
-  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++){
-    all++; const a = L[i], b = L[j];
-    if (Math.sign(RULER[a] - RULER[b]) === Math.sign(hOf(a) - hOf(b))) ok++;
+  let ok = 0, all = 0, placed = 0;
+  for (let i = 0; i < LETTERS.length; i++){
+    if (RULER[LETTERS[i]] != null) placed++;
+    for (let j = i + 1; j < LETTERS.length; j++){
+      all++; const a = LETTERS[i], b = LETTERS[j];
+      if (RULER[a] != null && RULER[b] != null && Math.sign(RULER[a] - RULER[b]) === Math.sign(hOfL(a) - hOfL(b))) ok++;
+    }
   }
-  const ref = {}; LETTERS.forEach(x => ref[x] = hOf(x));
-  return { ok, all, ref };
+  const ref = {}; LETTERS.forEach(x => ref[x] = hOfL(x));
+  return { ok, all, placed, pct: all ? Math.round(ok / all * 100) : 0, ref };
+}
+/* 按「結束實驗」時把硬度尺送給老師（再按一次就撤回舊的那筆） */
+let RULREC = store(K('mohs-rulrec')) || null;
+function sendRuler(){
+  if (!canUpload() || !stuReady()) return;
+  const rul = LETTERS.map(L => L + ':' + hOfL(L) + ':' + (RULER[L] == null ? '' : RULER[L])).join(';');
+  if (RULREC && RULREC.pin === CLASS.pin && RULREC.rul === rul) return;   // 沒有改過就不重送
+  if (RULREC) unsend(RULREC);
+  RULREC = { id: newId(), pin: CLASS.pin, rul };
+  upQ.push({ qid: newId(), pin: CLASS.pin, op: 'add', id: RULREC.id, cls: STU.cls.trim(), grp: +STU.grp, seat: +STU.seat, mode: MODE, kind: 'ruler', rul });
+  saveQ(); store(K('mohs-rulrec'), RULREC); flushUp();
 }
 
 /* ================= 記錄與評分 =================
@@ -5759,7 +5776,10 @@ function grade(r){
   return { lv, pct: Math.round(lv.reduce((s, v, k) => s + v * STEPS[k].w, 0)) };
 }
 const recList = () => LETTERS.map(L => RECS[L]).filter(Boolean);
-const score = () => { const a = recList(); return a.length ? Math.round(a.reduce((s, r) => s + grade(r).pct, 0) / a.length) : 0; };
+/* 總分＝記錄過的樣本平均 80%＋硬度尺 20%（和老師試算表的「平均總分」相同） */
+const RULER_W = 20;
+const sampleAvg = () => { const a = recList(); return a.length ? a.reduce((s, r) => s + grade(r).pct, 0) / a.length : 0; };
+const score = () => recList().length ? Math.round((4 * sampleAvg() + rulerCheck().pct) / 5) : 0;
 /* 找出可能錯在哪：分開「操作沒做到」和「判讀錯」 */
 function diagnose(r){
   const out = [], g = grade(r);
@@ -5790,7 +5810,7 @@ function renderResult(){
   const cell = (v, main, sub) => { const [c, m] = mk(v); return `<td class="${c}">${m} ${main}${sub ? `<span class="sub">${sub}</span>` : ''}</td>`; };
   const lockNote = MODE === 3 && !UNLOCK ? `<p class="note">三顆樣本都記錄、而且總分 ${passLine()}% 以上，就能選 6 顆或 9 顆模式。</p>` : MODE === 3 && UNLOCK ? '<p class="note">已經可以選 6 顆或 9 顆模式了（在「礦物樣本盒」右邊切換）。</p>' : '';
   let h = `<div class="score">${sc}<span style="font-size:20px">%</span><span class="passBadge ${ok ? 'ok' : 'no'}">${ok ? '合格' : '再試一次'}</span></div>${lockNote}
-    <div class="hint" style="margin-top:8px">評分方式：每顆記錄的樣本看 ${STEPS.length} 個步驟——${STEPS.map((s, k) => NUMS[k] + s.name + ' ' + s.w + '%').join('、')}（接近正確給一半）。所有記錄的平均就是總分，${passLine()}% 以上合格。</div>
+    <div class="hint" style="margin-top:8px">評分方式：每顆記錄的樣本看 ${STEPS.length} 個步驟——${STEPS.map((s, k) => NUMS[k] + s.name + ' ' + s.w + '%').join('、')}（接近正確給一半）。總分＝記錄過的樣本平均 <b>${Math.round(sampleAvg())}%</b> 佔 ${100 - RULER_W}%＋硬度尺排序 <b>${rulerCheck().pct}%</b> 佔 ${RULER_W}%，${passLine()}% 以上合格。</div>
     <div class="tblWrap"><table class="rec res"><thead><tr><th>樣本</th>${STEPS.map((s, k) => `<th>${NUMS[k]}${s.name}</th>`).join('')}<th>得分</th></tr></thead><tbody>`;
   for (const r of list){
     const g = grade(r), done = SCRATCH_TESTS.filter(([t]) => r.test[t]).map(([, nm]) => nm);
@@ -5812,8 +5832,7 @@ function renderResult(){
   }
   const rc = rulerCheck();
   h += `<h3 class="mutH">硬度尺對照</h3>`;
-  if (!rc.all) h += '<p class="note" style="margin:0">硬度尺上至少要排兩顆樣本，才能比較前後順序。</p>';
-  else h += `<p style="margin:0 0 6px">你排的前後順序，對了 <b>${rc.ok}／${rc.all}</b> 組。（硬度尺目前不計入總分）</p>`;
+  h += `<p style="margin:0 0 6px">你排的前後順序，對了 <b>${rc.ok}／${rc.all}</b> 組，硬度尺得分 <b>${rc.pct}%</b>（佔總分 ${RULER_W}%）。${rc.placed < LETTERS.length ? `還有 ${LETTERS.length - rc.placed} 顆沒排上去，沒排的不算對；按「繼續實驗」可以再排。` : ''}</p>`;
   const refEl = $('#ruler'), rr = rulerHTML(rc.ref, refEl, true);
   h += `<p class="note" style="margin:6px 0 0">參考位置（每顆樣本真正的摩氏硬度）：</p><div class="ruler ref" style="height:${rr.height}px">${rr.h}</div>`;
   h += `<div class="stairs">${stairsSVG(rc.ref, '參考的硬度階梯（由軟到硬）', Object.fromEntries(LETTERS.map(x => [x, (MINERALS.find(m => m.h === rc.ref[x]) || {}).name + ' ' + rc.ref[x]])))}</div>`;
@@ -5825,6 +5844,7 @@ $('#finishRow').addEventListener('click', e => {
   if (a === 'finish'){
     if (!recList().length) return;
     DONE = true; store(K('mohs-done'), true);
+    sendRuler();
     if (!UNLOCK && score() >= passLine() && recList().length === MODE){ UNLOCK = true; store('mohs-unlock', true); renderModes(); toast('通過了！現在可以選 6 顆或 9 顆模式'); }
   }
   else if (a === 'resume'){ DONE = false; store(K('mohs-done'), false); }
@@ -5841,7 +5861,7 @@ function openRestart(){
 }
 $('#dlg').addEventListener('click', e => {
   if (e.target.id !== 'dlgRestart') return;
-  REC = {}; RECS = {}; TEST = {}; MUT = []; DONE = false; RULER = {};
+  REC = {}; RECS = {}; TEST = {}; MUT = []; DONE = false; RULER = {}; RULREC = null; store(K('mohs-rulrec'), null);
   [K('mohs-rec'), K('mohs-recs'), K('mohs-test'), K('mohs-mut'), K('mohs-done'), K('mohs-ruler')].forEach(k => store(k, k === K('mohs-done') ? false : k === K('mohs-mut') ? [] : {}));
   for (const o of [glassHold, ...STONES]){ for (const s of o.userData.marks || []){ o.remove(s.mesh); s.mesh.geometry.dispose(); } o.userData.marks = []; }
   $('#dlg').close();
@@ -5860,8 +5880,8 @@ function openDlg(){
     <p class="note">體驗模式：3 顆（滑石、方解石、石英，每個硬度範圍一顆，用工具就分得出來）→ 通過（總分 60% 以上）後可自選 6 顆（再加石膏、螢石、正長石，每個範圍兩顆，要互相刻劃才分得出名稱）或 9 顆（全部）。各模式的紀錄分開存。目前是 <b>${MODE} 顆模式</b>。</p>
     <p class="note">工具硬度採常見數值：指甲約 2.5、銅幣約 3、鐵釘約 5.5、玻璃約 5.5，之後可依課本調整。</p>
     <h3 style="margin:14px 0 6px">評分標準（學生按「結束實驗，看結果」後看到的分數）</h3>
-    <p class="note" style="margin:0 0 6px">學生每記錄一顆樣本，就用記錄當下的狀態評一次分；總分是所有記錄的平均，${passLine()}% 以上合格。實驗中不顯示分數。</p>
-    <table><thead><tr><th>步驟</th><th>配分</th><th>判斷方式</th></tr></thead><tbody>${STEPS.map((s, k) => `<tr><td>${NUMS[k]}${s.name}</td><td class="c">${s.w}%</td><td>${s.rule}</td></tr>`).join('')}</tbody></table>
+    <p class="note" style="margin:0 0 6px">學生每記錄一顆樣本，就用記錄當下的狀態評一次分。總分＝記錄過的樣本平均 ${100 - RULER_W}%＋硬度尺排序 ${RULER_W}%，${passLine()}% 以上合格；下載的 Excel「平均總分」也是這樣算。實驗中不顯示分數。</p>
+    <table><thead><tr><th>步驟</th><th>配分</th><th>判斷方式</th></tr></thead><tbody>${STEPS.map((s, k) => `<tr><td>${NUMS[k]}${s.name}</td><td class="c">${s.w}%</td><td>${s.rule}</td></tr>`).join('')}<tr><td>硬度尺排序</td><td class="c">另佔總分 ${RULER_W}%</td><td>盒子裡的樣本兩兩比前後順序，排對的組數 ÷ 全部組數；沒排上去的不算對。學生按「結束實驗，看結果」時送出</td></tr></tbody></table>
     <p class="note">學生對照「摩氏硬度表」（畫面右上角或右側面板的按鈕）猜礦物名稱；同一個範圍有好幾種礦物時，要靠互相刻劃和外觀分出來。</p>
     <p class="note">觀察特徵（樣本上發亮的圓圈）：光澤、解理、觸感等一般性質查證自 <a href="https://minerals.net/" target="_blank" rel="noopener">minerals.net</a> 各礦物頁；顏色和形狀依這幾顆掃描標本實際看到的樣子寫，不說出名稱。</p>
     <h3 style="margin:14px 0 6px">3D 標本來源</h3>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看專家的標本｜摩氏硬度模擬器</title>
+<style>
+  :root{ --bg:#f3f1ec; --card:#fff; --ink:#2b2a27; --muted:#6b675f; --line:#ddd8cf; --accent:#7a5a8c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  .wrap{ max-width:980px; margin:auto; padding:14px 16px 28px; }
+  h1{ font-size:19px; margin:0 0 4px; }
+  .sub{ color:var(--muted); font-size:14px; margin:0 0 10px; }
+  .tabs{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+  .tab{ font:inherit; font-size:14px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .tab[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  h2{ font-size:15px; margin:14px 0 6px; color:var(--muted); font-weight:600; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; }
+  a.card{ display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; color:inherit; text-decoration:none; }
+  a.card:hover, a.card:focus-visible{ border-color:var(--accent); outline:none; box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .pic{ aspect-ratio:16/10; background:#8a8a8a; display:block; width:100%; object-fit:cover; }
+  .nopic{ aspect-ratio:16/10; display:grid; place-items:center; background:#e9e5dd; color:var(--muted); font-size:13px; text-align:center; padding:6px; }
+  .t{ padding:6px 9px 9px; font-size:13px; line-height:1.45; }
+  .t b{ display:block; font-size:14px; }
+  .by{ color:var(--muted); }
+  .go{ color:var(--accent); font-size:12.5px; }
+  .set{ margin-top:16px; font-size:14px; }
+  .set a{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>看專家的標本</h1>
+  <p class="sub">點卡片會另開一個分頁，到博物館或大學的 3D 標本頁面，可以自己轉動、放大看。不用登入。</p>
+  <div class="tabs" id="tabs" role="group" aria-label="選擇礦物"></div>
+  <div id="list"></div>
+  <p class="set" id="set"></p>
+</div>
+<script src="mineral-refs.js"></script>
+<script>
+const NAMES = [['talc', '1 滑石'], ['gypsum', '2 石膏'], ['calcite', '3 方解石'], ['fluorite', '4 螢石'], ['apatite', '5 磷灰石'], ['orthoclase', '6 正長石'], ['quartz', '7 石英'], ['topaz', '8 黃玉'], ['corundum', '9 剛玉'], ['diamond', '10 金剛石']];
+const KIND = { chunk: '像樣本盒裡的碎塊', crystal: '漂亮的晶體（博物館展示品）' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tabs = document.getElementById('tabs'), list = document.getElementById('list');
+function card(x){
+  const pic = x.thumb ? `<img class="pic" src="${esc(x.thumb)}" alt="${esc(x.title)}" loading="lazy">` : `<span class="nopic">點進去看 3D 標本</span>`;
+  return `<a class="card" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${pic}
+    <span class="t"><b>${esc(x.title)}</b><span class="by">${esc(x.by)}${x.lic ? '・' + esc(x.lic) : ''}</span><br><span class="go">開啟 3D 標本 ↗</span></span></a>`;
+}
+function show(key){
+  tabs.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
+  const refs = MINERAL_REFS[key] || [];
+  list.innerHTML = ['chunk', 'crystal'].map(k => {
+    const a = refs.filter(x => x.kind === k);
+    return a.length ? `<h2>${KIND[k]}</h2><div class="grid">${a.map(card).join('')}</div>` : '';
+  }).join('');
+}
+tabs.innerHTML = NAMES.map(([k, n]) => `<button class="tab" type="button" data-k="${k}">${n}</button>`).join('');
+tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) show(b.dataset.k); });
+show('talc');
+const S = MINERAL_REFS_SET;
+document.getElementById('set').innerHTML = `整套對照：<a href="${esc(S.url)}" target="_blank" rel="noopener noreferrer">${esc(S.title)}</a>（${esc(S.by)}）`;
+</script>
+</body>
+</html>
