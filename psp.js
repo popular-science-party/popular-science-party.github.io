@@ -10,6 +10,14 @@
       desc: '用竿子、細繩和指北針觀測太陽：轉動方位盤對準北方，判斷太陽方位，再用量角器量出高度角。時間跟著真實時鐘走，也可以自己調整。',
       level: '國小', topic: '天文', tags: ['3D 操作', '可開課收資料'],
       art: 'sun', upload: true
+    },
+    {
+      id: 'mohs-hardness',
+      href: 'mohs-hardness/',
+      title: '摩氏硬度模擬器',
+      desc: '拿起博物館掃描的真實礦物標本，用指甲、銅幣、鐵釘、玻璃片刮刮看，分辨刮痕和粉末，推測硬度並排出自己的硬度尺。分 3、6、9 顆三種模式。',
+      level: '國中', topic: '地球科學', tags: ['3D 操作', '可開課收資料'],
+      art: 'rock', upload: true
     }
   ];
   PSP.tool = id => PSP.TOOLS.find(t => t.id === id) || null;
