@@ -382,6 +382,12 @@ function renderUp(){
   else h = '按「記錄」後會自動送給老師。';
   el.className = 'upStat ' + cls; el.innerHTML = h;
 }
+/* 學生用課堂碼進入（加入中、已加入）時，藏起「教師資料」：裡面有參考答案 */
+function syncTeacherBtn(){
+  const hide = !!UPLOAD_URL && (!!CLASS || JOIN.busy || !!STU.pin);
+  $('#btnSet').hidden = hide;
+  const d = $('#dlg'); if (hide && d && d.open) d.close();
+}
 function stuBoxHTML(){
   if (!UPLOAD_URL) return '';
   if (!CLASS) return `<div class="stuBox practice"><div class="stuRow">
@@ -943,6 +949,7 @@ function renderPanel(){
       <div class="row noprint"><button class="btn primary" data-act="resume">繼續觀測</button><button class="btn" data-act="csv">下載紀錄（CSV）</button><button class="btn" data-act="print">列印</button><button class="btn" data-act="restart">清除紀錄重新開始</button></div>`;
   }
   panel.innerHTML = h; clockKey = ''; hintKey = ''; renderUp();
+  syncTeacherBtn();
 }
 function renderChips(){
   const lock = S.records.length > 0;
