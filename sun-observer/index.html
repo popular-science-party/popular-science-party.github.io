@@ -63,6 +63,51 @@ header.top h1 span{color:var(--sun)}
 #btnLock.on{background:#ffe9a8;border-color:#d9a400;color:#7a5600}
 #btnReset{display:none;color:#7a5600}
 @media (max-width:600px){ .toolBar{top:52px} .tool{font-size:13.5px;min-height:38px} }
+/* 畫面右側的「記錄」圓鈕：點了展開影子方位、太陽方位、高度角，填好就地記錄（和右側面板的欄位同步） */
+.recFab{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:7;display:flex;align-items:center;gap:10px}
+.fabRow{display:flex;align-items:center;border:0;background:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fabDisc{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;flex:none;
+  background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(40,30,10,.18),inset 0 1px 0 rgba(255,255,255,.9);transition:transform .15s}
+.fabDisc svg{width:34px;height:34px;display:block}
+@media (hover:hover){ .fabRow:hover .fabDisc{transform:scale(1.06)} }
+.fabRow:active .fabDisc{transform:scale(.95)}
+.fabRow[aria-expanded="true"] .fabDisc{background:rgba(253,232,210,.85);border-color:rgba(217,112,26,.85)}
+.fabRow:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){ .fabDisc{transition:none} }
+.recCard{width:min(236px,calc(100vw - 110px));padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(40,30,10,.2)}
+.recCard p{margin:0 0 6px;font-size:15px;font-weight:700}
+.recCard label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;color:#4a463f;margin:0 0 6px}
+.recCard select,.recCard input{border:1.5px solid var(--line);border-radius:9px;padding:3px 6px;min-height:38px;background:#fff;font:inherit;color:var(--ink)}
+.recCard select{width:7.2em}.recCard input{width:4.6em}
+.recCard .go{width:100%;margin-top:2px}
+@media (max-width:600px){ .fabDisc{width:46px;height:46px} .fabDisc svg{width:30px;height:30px} .recCard{padding:8px 10px} .recCard label{margin-bottom:4px} }
+/* 操作引導：聚焦（其他地方變暗）＋說明卡；引導中只有聚焦框裡面點得到 */
+.tourDim{position:absolute;z-index:8;pointer-events:none;border-radius:16px;box-shadow:0 0 0 200vmax rgba(20,16,10,.55);outline:3px solid rgba(255,210,122,.95);outline-offset:2px}
+.tourDim.pulse{animation:tourPulse 1.6s ease-in-out infinite}
+.tourDim.none{outline:0}
+.tourDim.good{outline-color:#5cc488;box-shadow:0 0 0 200vmax rgba(20,16,10,.38)}
+@keyframes tourPulse{50%{outline-color:rgba(255,210,122,.35);outline-offset:6px}}
+.tourCard{position:absolute;z-index:9;width:min(280px,calc(100% - 24px));padding:12px 14px 10px;border-radius:16px;color:var(--ink);pointer-events:none;
+  background:rgba(255,253,248,.95);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 26px rgba(20,16,10,.35)}
+.tourCard .tNum{margin:0;font-size:12.5px;font-weight:700;color:var(--sun);letter-spacing:.08em}
+.tourCard h3{margin:0 0 4px;font-size:17px;line-height:1.35}
+.tourCard p.tTxt{margin:0;font-size:15px;line-height:1.5}
+.tourCard.good .tNum,.tourCard.good h3{color:var(--ok)}
+.tourCard.nudge{animation:tourNudge .4s ease-out}
+@keyframes tourNudge{20%{translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:3px 0}}
+.tourBtns{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.tourBtns button{pointer-events:auto;min-height:36px;padding:3px 12px;border-radius:999px;font:inherit;font-size:14.5px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--muted)}
+.tourBtns button.go{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:700}
+.tourBtns button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ .tourDim.pulse,.tourCard.nudge{animation:none} }
+@media (max-width:600px){
+  .tourCard{width:calc(100% - 20px);padding:8px 12px}
+  .tourCard h3{font-size:15.5px;margin:0 0 2px}
+  .tourCard p.tTxt{font-size:14px;line-height:1.45}
+  .tourBtns{margin-top:4px}
+  .tourBtns button{min-height:34px;padding:2px 10px;font-size:13.5px}
+}
 
 
 
@@ -144,6 +189,7 @@ dialog::backdrop{background:rgba(40,35,25,.45)}
     <a class="homeLink noprint" id="homeLink" href="../" hidden>← 教具首頁</a>
     <h1>太陽觀測<span>模擬器</span></h1>
     <div class="chips" id="chips"></div>
+    <button class="btn noprint" id="btnTour" type="button">操作引導</button>
     <button class="btn noprint" id="btnSet">教師資料</button>
   </header>
 
@@ -167,6 +213,21 @@ dialog::backdrop{background:rgba(40,35,25,.45)}
         <button class="btn" data-cam="side">看量角器</button>
       </div>
       <div class="overlay" id="mag"><span class="lab" id="magLab">放大鏡</span><svg id="magSvg" viewBox="0 0 520 64" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="recFab noprint" id="recFab">
+        <div class="recCard" id="recCard" hidden role="group" aria-labelledby="recQ">
+          <p id="recQ">記下這次的觀測</p>
+          <label>影子的方位<select data-r="sdir"></select></label>
+          <label>太陽的方位<select data-r="dir"></select></label>
+          <label>高度角<span><input data-r="alt" type="number" inputmode="decimal" min="0" max="90"> 度</span></label>
+          <button class="btn sun go" type="button" id="recGo">記錄</button>
+        </div>
+        <button type="button" class="fabRow" id="recMain" aria-expanded="false" aria-controls="recCard" aria-label="記錄這次的觀測" title="記錄這次的觀測"><span class="fabDisc"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="8" width="24" height="32" rx="3" fill="#fffdf8" stroke="#d9701a" stroke-width="2"/><path d="M16 17h14M16 23h14M16 29h8" stroke="#f0b98a" stroke-width="2" stroke-linecap="round"/><path d="M27 37l2-6 11-11 4 4-11 11z" fill="#f4b23a" stroke="#a86d10" stroke-width="1.4" stroke-linejoin="round"/><path d="M27 37l2-6 4 4z" fill="#3a2e1f"/></svg></span></button>
+      </div>
+      <div class="tourDim" id="tourDim" hidden></div>
+      <div class="tourCard" id="tourCard" role="dialog" aria-labelledby="tourTitle" hidden>
+        <p class="tNum" id="tourNum"></p><h3 id="tourTitle"></h3><p class="tTxt" id="tourText" aria-live="polite"></p>
+        <div class="tourBtns" id="tourBtns"></div>
+      </div>
       <div id="toast"></div>
     </div>
     <div class="card panel" id="panel"></div>
@@ -836,6 +897,7 @@ function frame(t){
   updateOverlays();
   updateClock();
   updateHint(sun);
+  tourTick();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -885,6 +947,7 @@ function updateClock(){
   const r = $('#clkRange'); if (r && !rangeDrag && performance.now() - lastRangeT > 800) r.value = Math.floor(m);
   const d = $('#clkDay'); if (d && document.activeElement !== d) d.value = twDate(ms);
   const rec = $('#btnRec'); if (rec) rec.disabled = curSun().alt <= 0;
+  $('#recGo').disabled = curSun().alt <= 0;
 }
 function setTimeOfDay(min, date, instant){
   const target = msAt(min, date || twDate(Date.now() + S.offsetTo));
@@ -950,6 +1013,8 @@ function renderPanel(){
   }
   panel.innerHTML = h; clockKey = ''; hintKey = ''; renderUp();
   syncTeacherBtn();
+  $('#recFab').hidden = S.done; if (S.done) recOpen(false);
+  if (TOUR.on) panel.querySelectorAll('[data-clk], [data-act="now"], [data-act="finish"], #clkRange, #clkDay').forEach(el => { el.disabled = true; el.title = '引導中時間固定在上午 10:00，引導完就回到現在'; });
 }
 function renderChips(){
   const lock = S.records.length > 0;
@@ -1082,6 +1147,12 @@ const ACT = {
     if (sun.alt <= 0){ toast('現在是晚上，太陽已經下山，沒有竿影可以記錄喔！'); return; }
     if (!c.sdir && !c.dir && c.alt === ''){ toast('先選影子和太陽的方位、填高度角，再按「記錄」喔！'); return; }
     if (c.alt !== '' && !(+c.alt >= 0 && +c.alt <= 90)){ toast('高度角要在 0 到 90 度之間喔！'); return; }
+    if (TOUR.on){   // 引導中的練習紀錄：不保留、不上傳，只拿來對答案
+      if (!c.sdir || !c.dir || c.alt === ''){ toast('三格都填好，再按「記錄」喔！'); return; }
+      TOUR.practice = { sun, ans: Object.assign({}, c) };
+      S.cur = { sdir: '', dir: '', alt: '' }; renderPanel(); recSync();
+      tourEv('recorded'); return true;
+    }
     if (canUpload() && !stuReady()){ toast('先在上面填好班級、小組、座號，再按「記錄」喔！'); const f = $('[data-s="cls"]'); if (f) f.focus(); return; }
     const num = v => v === '' || isNaN(+v) ? '' : String(Math.round(+v * 10) / 10);
     // 按下「記錄」當下的操作狀態：方位盤偏差、細繩末端離影子末端多遠（1 以內＝碰到末端）、細繩實際角度
@@ -1099,7 +1170,8 @@ const ACT = {
     }
     S.cur = { sdir: '', dir: '', alt: '' };
     toast(`已記錄 ${fmt12(r.time)} 的觀測。`);
-    renderPanel(); renderRecords(); renderChips(); flushUp();
+    renderPanel(); renderRecords(); renderChips(); flushUp(); recSync();
+    return true;
   },
   finish(){ S.done = true; S.strEnd = null; renderPanel(); renderRecords(); $('#records').scrollIntoView({ behavior: 'smooth' }); },
   resume(){ S.done = false; renderPanel(); renderRecords(); },
@@ -1136,7 +1208,7 @@ panel.addEventListener('keydown', e => { if (e.target.id === 'pinIn' && e.key ==
 panel.addEventListener('input', e => { if (e.target.id === 'pinIn') e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 6); });
 panel.addEventListener('pointerdown', e => { if (e.target.id === 'clkRange') rangeDrag = true; });
 panel.addEventListener('input', e => {
-  const f = e.target.dataset.f; if (f){ S.cur[f] = e.target.value; return; }
+  const f = e.target.dataset.f; if (f){ S.cur[f] = e.target.value; recSync(); return; }
   if (e.target.id === 'clkRange'){ lastRangeT = performance.now(); setTimeOfDay(+e.target.value, null, true); }
 });
 panel.addEventListener('change', e => {
@@ -1230,8 +1302,198 @@ dlg.addEventListener('click', e => {
   if (e.target.id === 'tx') dlg.close();
 });
 
+/* ================= 畫面右側的「記錄」圓鈕 =================
+   點了展開影子方位、太陽方位、高度角，填好按「記錄」就地記下；和右側面板的三個欄位同步（改哪一邊都一樣）。 */
+function recSync(){
+  const card = $('#recCard'); if (card.hidden) return;
+  card.querySelectorAll('[data-r]').forEach(el => { if (document.activeElement !== el) el.value = S.cur[el.dataset.r] || ''; });
+}
+function recOpen(on){
+  $('#recMain').setAttribute('aria-expanded', on);
+  $('#recCard').hidden = !on;
+  if (!on) return;
+  const opts = `<option value="">請選擇</option>${DIRS.map(d => `<option>${d}</option>`).join('')}`;
+  $('#recCard').querySelectorAll('select[data-r]').forEach(el => { if (!el.options.length) el.innerHTML = opts; });
+  recSync();
+}
+$('#recMain').addEventListener('click', () => recOpen($('#recCard').hidden));
+$('#recCard').addEventListener('input', e => {
+  const k = e.target.dataset.r; if (!k) return;
+  S.cur[k] = e.target.value;
+  const p = $({ sdir: '#fsdir', dir: '#fdir', alt: '#falt' }[k]); if (p) p.value = e.target.value;   // 面板那邊也填上
+});
+$('#recGo').addEventListener('click', () => { if (ACT.record()) { recOpen(false); $('#recMain').focus(); } });
+$('#recFab').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#recCard').hidden){ e.preventDefault(); recOpen(false); $('#recMain').focus(); } });
+canvas.addEventListener('pointerdown', () => { if (!$('#recCard').hidden && !TOUR.on) recOpen(false); }, true);   // 點 3D 畫面就收起來（引導中不收）
+
+/* ================= 操作引導（第一次打開時） =================
+   時間固定在「今天上午 10:00」，共 4 步：轉方位盤對準北 → 拉細繩到影子末端 → 看量角器讀高度角 → 按記錄鈕填三格。
+   一步裡可以有連續的聚焦（例如先聚焦「看量角器」、切過去後直接聚焦放大鏡），整步做完才顯示一次「做到了！」成功畫面。
+   引導中 3D 畫面裡只有聚焦框內點得到；引導時的那筆紀錄是練習，不保留、不上傳。
+   全部做完（或略過）就回到現在的時間，方位盤、細繩重新擺好，換學生自己觀測。做過記在 sunsim3d-tour；頁首「操作引導」可再看。 */
+const TOUR = { on: false, i: 0, shown: -1, hole: null, goal: null, ok: null, side: '', sideK: '', keep: [], practice: null };
+const tipTol = () => Math.max(.12, shadowTip(tipPos).length() * .03);
+const TSTEPS = [
+  { title: '轉動方位盤，對準北方', enter: () => camPreset('compass'), ph: () => 0,
+    parts: [['compass', () => '按住紙面左右拖曳，轉動方位盤，讓指北針的紅色指針對準紙上的「北」。轉太快指針會晃，等它停下來。']],
+    done: () => S.settled && Math.abs(sdiff(S.plateRot, 0)) <= 3 && !drag, ok: () => '對準北方了！現在方位盤上的方位，就是真正的方位。' },
+  { title: '拉細繩到影子末端', enter: () => camPreset('wide'), ph: () => 0,
+    parts: [['knotTip', () => '按住竿子底部發亮的繩結，把細繩拉到竿影的最末端。']],
+    done: () => !!S.strEnd && !drag && S.strEnd.distanceTo(shadowTip(tipPos)) <= tipTol(), ok: () => '碰到影子末端了！細繩和地面的夾角，就是太陽的高度角。' },
+  { title: '看量角器，讀高度角', ph: () => S.camMode === 'side' ? 1 : 0,
+    parts: [['sideBtn', () => '按上面的「看量角器」，從側面看細繩。'], ['mag', () => '放大鏡中間那條線對到的數字，就是太陽的高度角。讀好了按「我讀好了」。']],
+    ev: 'read', ok: () => '讀好了！記住這個數字，等一下要填。' },
+  { title: '記下這次的觀測', ph: () => $('#recCard').hidden ? 0 : 1,
+    parts: [['recMain', () => '按右邊的記錄鈕。'], ['recCard', () => '看竿影往哪個方位，選「影子的方位」；太陽在影子的相反方向，選「太陽的方位」；填上剛剛讀到的高度角，再按「記錄」。']],
+    ev: 'recorded', ms: 5200, ok: () => {
+      const p = TOUR.practice; if (!p) return '記錄好了！';
+      return `記錄好了！這次的參考答案：影子朝<b>${dirOf(p.sun.az + 180)}</b>、太陽在<b>${dirOf(p.sun.az)}</b>、高度角約 <b>${Math.round(p.sun.alt)}°</b>。這筆是練習，不會保留。`;
+    } },
+  { title: '引導完成！', text: () => '按「開始觀測」回到現在的時間，方位盤和細繩會重新擺好，換你自己來！', end: true }
+];
+function tourOk(k){ TOUR.ok = { k, t: performance.now(), ms: TSTEPS[k].ms || 1800 }; }
+function tourEv(name){
+  if (!TOUR.on || TOUR.ok) return;
+  const s = TSTEPS[TOUR.i];
+  if (s && s.ev === name) tourOk(TOUR.i);
+}
+function tourStart(fromBtn){
+  TOUR.keep = S.records.slice();   // 已經有的紀錄先收著，引導完放回去
+  start(); S.records = TOUR.keep.slice();
+  Object.assign(TOUR, { on: true, i: 0, shown: -1, hole: null, goal: null, ok: null, side: '', sideK: '', practice: null });
+  setTimeOfDay(600, twDate(Date.now()), true);   // 固定在今天上午 10:00
+  recOpen(false);
+  renderPanel(); renderRecords(); renderChips();
+  $('#tourDim').hidden = false; $('#tourCard').hidden = false;
+  if (fromBtn) view.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function tourEnd(){
+  TOUR.on = false; store('sunsim3d-tour', 1);
+  $('#tourDim').hidden = true; $('#tourCard').hidden = true;
+  /* 回到現在的時間，裝置重新擺好（紀錄保留） */
+  const keep = TOUR.keep; start(); S.records = keep;
+  S.offsetTo = 0; S.offset = 0; sunCache = { t: NaN, v: null };
+  recOpen(false); camPreset('wide');
+  renderPanel(); renderRecords(); renderChips();
+  toast('回到現在的時間了，換你自己觀測！');
+}
+$('#btnTour').addEventListener('click', () => tourStart(true));
+$('#tourBtns').addEventListener('click', e => {
+  const b = e.target.closest('[data-tour]'); if (!b) return;
+  if (b.dataset.tour === 'read') tourEv('read'); else tourEnd();
+});
+$('#tourCard').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); tourEnd(); } });
+/* 引導中：3D 畫面裡只有聚焦框裡面點得到；點到外面就輕輕晃一下說明卡 */
+function tourAllow(e){
+  if (e.target.closest && e.target.closest('#tourBtns')) return true;
+  if (TOUR.ok || !TOUR.goal) return false;
+  let x = e.clientX, y = e.clientY;
+  if (e.type === 'click' && e.detail === 0 && e.target.getBoundingClientRect){ const r = e.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  const v = view.getBoundingClientRect(), g = TOUR.goal;
+  x -= v.left; y -= v.top;
+  return x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h;
+}
+for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel']){
+  view.addEventListener(t, e => {
+    if (!TOUR.on || (t !== 'wheel' && tourAllow(e))) return;
+    if (t === 'wheel'){ e.preventDefault(); e.stopPropagation(); return; }   // 引導中不縮放，免得聚焦的東西跑出畫面
+    e.stopPropagation(); e.preventDefault();
+    if (t === 'pointerdown'){ const c = $('#tourCard'); c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); }
+  }, { capture: true, passive: false });
+}
+/* 畫面上的範圍 */
+const tBox = new THREE.Box3(), tV = new V3();
+function projXY(p){ tV.copy(p).project(camera); return [(tV.x + 1) / 2 * view.clientWidth, (1 - tV.y) / 2 * view.clientHeight]; }
+function ptsRect(pts, pad){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts){ const [x, y] = projXY(p); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const W = view.clientWidth, H = view.clientHeight;
+  x0 = Math.max(4, x0 - pad); y0 = Math.max(4, y0 - pad); x1 = Math.min(W - 4, x1 + pad); y1 = Math.min(H - 4, y1 + pad);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+function objRect(obj, pad){
+  tBox.setFromObject(obj); if (tBox.isEmpty()) return null;
+  const pts = []; for (let k = 0; k < 8; k++) pts.push(new V3(k & 1 ? tBox.max.x : tBox.min.x, k & 2 ? tBox.max.y : tBox.min.y, k & 4 ? tBox.max.z : tBox.min.z));
+  return ptsRect(pts, pad);
+}
+function elRect(el, pad = 6){
+  if (!el || el.hidden || !el.offsetParent) return null;
+  const r = el.getBoundingClientRect(), v = view.getBoundingClientRect();
+  return { x: r.left - v.left - pad, y: r.top - v.top - pad, w: r.width + pad * 2, h: r.height + pad * 2, round: true };
+}
+function tourTarget(name){
+  switch (name){
+    case 'compass': return objRect(cBase, 36);
+    case 'knotTip': return ptsRect([knot.position, shadowTip(new V3())], 40);
+    case 'sideBtn': return elRect($('[data-cam="side"]'));
+    case 'mag': { const r = elRect($('#mag'), 4); return r && Object.assign(r, { round: false }); }
+    case 'recMain': return elRect($('#recMain'));
+    case 'recCard': { const r = elRect($('#recCard'), 6); return r && Object.assign(r, { round: false }); }
+  }
+  return null;
+}
+/* 每一格畫面：檢查這一步做了沒、更新聚焦的位置和說明卡 */
+function tourTick(){
+  if (!TOUR.on) return;
+  if (TOUR.ok){   // 成功畫面停一下；還按著就等放開後再計時
+    const o = TOUR.ok;
+    if (ptrs.size) o.t = performance.now();
+    if (performance.now() - o.t > o.ms){ TOUR.i = o.k + 1; TOUR.ok = null; }
+  }
+  if (!TOUR.ok){
+    const s0 = TSTEPS[TOUR.i];
+    if (s0.done && TOUR.shown === TOUR.i && s0.done()) tourOk(TOUR.i);
+  }
+  const ok = TOUR.ok, k = ok ? ok.k : TOUR.i, s = TSTEPS[k];
+  if (!ok && TOUR.shown !== k){ TOUR.shown = k; if (s.enter) s.enter(); }
+  const p = s.end ? 0 : s.ph();
+  const W = view.clientWidth, H = view.clientHeight;
+  const tgt = s.end ? null : tourTarget(s.parts[p][0]);
+  TOUR.goal = ok ? null : tgt;
+  /* 聚焦框：平滑移過去 */
+  const goalR = tgt || { x: W / 2, y: H / 2, w: 0, h: 0 };
+  const h = TOUR.hole, a = .35;
+  TOUR.hole = h ? { x: mix(h.x, goalR.x, a), y: mix(h.y, goalR.y, a), w: mix(h.w, goalR.w, a), h: mix(h.h, goalR.h, a) } : { ...goalR };
+  const R = TOUR.hole, dim = $('#tourDim');
+  Object.assign(dim.style, { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', borderRadius: tgt && tgt.round ? '999px' : '16px' });
+  dim.classList.toggle('none', !tgt); dim.classList.toggle('pulse', !!tgt && !ok); dim.classList.toggle('good', !!ok);
+  /* 說明卡內容（換步驟、換聚焦、變成成功畫面時才更新） */
+  const card = $('#tourCard');
+  const txt = ok ? s.ok() : s.end ? s.text() : s.parts[p][1](), key = (ok ? 'ok' : '') + k + '-' + p + txt;
+  if (card.dataset.t !== key){
+    card.dataset.t = key;
+    card.classList.toggle('good', !!ok);
+    $('#tourNum').textContent = s.end ? '' : ok ? `✓ 第 ${k + 1} 步完成` : `操作引導 ${k + 1}／${TSTEPS.length - 1}　（上午 10:00）`;
+    $('#tourTitle').textContent = ok ? '做到了！' : s.title;
+    $('#tourText').innerHTML = txt;
+    const btns = s.end ? '<button type="button" class="go" data-tour="end">開始觀測</button>'
+      : (!ok && s.ev === 'read' && p === 1 ? '<button type="button" class="go" data-tour="read">我讀好了</button>' : '') + '<button type="button" data-tour="skip">略過引導</button>';
+    if ($('#tourBtns').innerHTML !== btns) $('#tourBtns').innerHTML = btns;
+    if (s.end) card.querySelector('.go').focus({ preventScroll: true });
+  }
+  /* 說明卡放在聚焦框旁邊空間最大的一側，不蓋住要操作的地方 */
+  const cw = card.offsetWidth, ch = card.offsetHeight, m = W < 600 ? 6 : 12;   // 手機畫面小，間距縮一點才放得下
+  let x, y;
+  if (!tgt){ x = (W - cw) / 2; y = (H - ch) / 2; }
+  else {
+    const roomOf = B => ({ right: W - (B.x + B.w), left: B.x, below: H - (B.y + B.h), above: B.y });
+    const need = sd => (sd === 'right' || sd === 'left' ? cw : ch) + m * 2;
+    const SIDES = (R.x + R.w / 2) < W / 2 ? ['right', 'below', 'above', 'left'] : ['left', 'below', 'above', 'right'];
+    const sk = k + '-' + p, room = roomOf(R);
+    const side = (TOUR.side && TOUR.sideK === sk && room[TOUR.side] >= need(TOUR.side)) ? TOUR.side
+      : SIDES.find(sd => room[sd] >= need(sd)) || [...SIDES].sort((q1, q2) => (room[q2] - need(q2)) - (room[q1] - need(q1)))[0];
+    TOUR.side = side; TOUR.sideK = sk;
+    if (side === 'right'){ x = R.x + R.w + m; y = R.y + R.h / 2 - ch / 2; }
+    else if (side === 'left'){ x = R.x - cw - m; y = R.y + R.h / 2 - ch / 2; }
+    else if (side === 'below'){ x = R.x + R.w / 2 - cw / 2; y = R.y + R.h + m; }
+    else { x = R.x + R.w / 2 - cw / 2; y = R.y - ch - m; }
+  }
+  card.style.left = clamp(x, 8, W - cw - 8) + 'px'; card.style.top = clamp(y, 8, H - ch - 8) + 'px';
+}
+
 /* ================= 開始 ================= */
 resize(); start(); camPreset('wide', true); requestAnimationFrame(frame);
+if (!store('sunsim3d-tour')) tourStart();   // 第一次打開：帶一遍操作（固定在上午 10:00）
 flushUp();   // 上次沒送出的紀錄，開頁時再送一次
 { // 用老師的課堂連結（?pin=）打開，或上次加入的課堂還沒結束 → 自動加入
   const q = new URLSearchParams(location.search).get('pin');
