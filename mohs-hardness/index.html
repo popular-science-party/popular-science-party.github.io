@@ -143,6 +143,43 @@ table.rec .recAt{font-size:12.5px;color:var(--ok);font-weight:600}
 .fabStones button.inHand{opacity:.4}
 .fabBadge{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--rock);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
 .noteFab{position:absolute;right:12px;top:47%;transform:translateY(-50%);z-index:4;display:flex;align-items:center;gap:10px}
+/* 擦拭布：獨立放在右側「記下」按鈕上方，刮完隨手就能拿；再點一次換回剛剛的工具 */
+.clothFab{position:absolute;right:12px;top:calc(47% - 64px);transform:translateY(-50%);z-index:4}
+.clothFab button:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:999px}
+@media (max-width:600px){ .clothFab{top:calc(47% - 54px)} }
+/* 操作引導：聚焦（其他地方變暗）＋說明卡；不擋操作，學生照著做就往下一步 */
+.tourDim{position:absolute;z-index:7;pointer-events:none;border-radius:16px;box-shadow:0 0 0 200vmax rgba(20,16,10,.58);outline:3px solid rgba(255,210,122,.95);outline-offset:2px}
+.tourDim.pulse{animation:tourPulse 1.6s ease-in-out infinite}
+.tourDim.none{outline:0}
+.tourDim.good{outline-color:#5cc488;box-shadow:0 0 0 200vmax rgba(20,16,10,.4)}   /* 成功畫面：綠框、暗一點點就好，讓學生看清楚效果 */
+.tourCard.nudge{animation:tourNudge .4s ease-out}   /* 引導中點到聚焦框外面：說明卡晃一下 */
+@keyframes tourNudge{20%{translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:3px 0}}
+@media (prefers-reduced-motion:reduce){ .tourCard.nudge{animation:none;outline:3px solid var(--sun)} }
+.tourCard.good .tNum{color:var(--ok)}
+.tourCard.good h3{color:var(--ok)}
+@keyframes tourPulse{50%{outline-color:rgba(255,210,122,.35);outline-offset:6px}}
+@media (prefers-reduced-motion:reduce){ .tourDim.pulse{animation:none} }
+.tourCard{position:absolute;z-index:8;width:min(270px,calc(100% - 24px));padding:12px 14px 10px;border-radius:16px;color:var(--ink);
+  background:rgba(255,253,248,.94);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 26px rgba(20,16,10,.35)}
+.tourCard .tNum{margin:0;font-size:12.5px;font-weight:700;color:var(--sun);letter-spacing:.08em}
+.tourCard h3{margin:0 0 4px;font-size:17px;line-height:1.35}
+.tourCard p.tTxt{margin:0;font-size:15px;line-height:1.5}
+.tourBtns{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.tourBtns button{min-height:36px;padding:3px 12px;border-radius:999px;font:inherit;font-size:14.5px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--muted)}
+.tourBtns button.go{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:700}
+.tourBtns button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.tourCard{pointer-events:none}   /* 說明卡壓到樣本時，手指照樣能刮、能擦；只有按鈕接收點擊 */
+.tourBtns button{pointer-events:auto}
+@media (max-width:600px){
+  .tourCard{width:calc(100% - 20px);padding:8px 12px 8px;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:end}
+  .tourCard .tNum{grid-column:1 / -1;font-size:12px}
+  .tourCard h3{grid-column:1 / -1;font-size:15.5px;margin:0 0 2px}
+  .tourCard p.tTxt{font-size:14px;line-height:1.45}
+  .tourBtns{margin-top:0}
+  .tourBtns button{min-height:34px;padding:2px 10px;font-size:13.5px}
+}
+.panelBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.panelBtns .refLink{margin-top:0}
 .noteDot{position:absolute;right:1px;top:1px;width:13px;height:13px;border-radius:50%;background:#e0533b;border:2px solid #fff}
 .noteCard{max-width:min(250px,62vw);padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(40,30,10,.2)}
 .noteCard p{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.45}
@@ -248,13 +285,22 @@ dialog:modal{overscroll-behavior:contain}
         <div class="noteCard" id="noteCard" hidden role="group" aria-labelledby="noteQ"><p id="noteQ"></p><div class="noteBtns" id="noteBtns"></div></div>
         <button type="button" class="fabRow" id="noteMain" aria-expanded="false" aria-controls="noteCard" aria-label="記下剛剛刻劃的結果" title="記下剛剛刻劃的結果"><span class="fabDisc"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="8" width="24" height="32" rx="3" fill="#fffdf8" stroke="#7a5a8c" stroke-width="2"/><path d="M16 17h14M16 23h14M16 29h8" stroke="#b9a7c6" stroke-width="2" stroke-linecap="round"/><path d="M27 37l2-6 11-11 4 4-11 11z" fill="#f4b23a" stroke="#a86d10" stroke-width="1.4" stroke-linejoin="round"/><path d="M27 37l2-6 4 4z" fill="#3a2e1f"/></svg><span class="noteDot" id="noteDot" hidden></span></span></button>
       </div>
+      <div class="clothFab" id="clothFab" hidden>
+        <button type="button" class="fabRow" id="clothBtn" data-tool="cloth" aria-pressed="false" aria-label="擦拭布：擦掉粉末" title="擦拭布：擦掉粉末"><span class="fabDisc" id="clothIco"></span></button>
+      </div>
       <div class="toolFab" id="toolFab" hidden>
         <button type="button" class="fabRow fabMain" id="fabMain" aria-expanded="false" aria-controls="fabList"><span class="fabDisc" id="fabIco"></span><span class="fabTag" id="fabCur">手</span></button>
         <div class="fabList" id="fabList" role="group" aria-label="選擇手上的工具" hidden></div>
       </div>
       <div class="holdBar" id="holdBar" hidden>
         <span>手上：<b id="holdName">樣本</b></span>
+        <button class="btn small" type="button" id="btnClear" title="清掉這顆樣本上的痕跡（含它在玻璃片上刮出來的），紀錄表不會清掉">清除刮痕</button>
         <button class="btn small" type="button" id="btnPut">放回去</button>
+      </div>
+      <div class="tourDim" id="tourDim" hidden></div>
+      <div class="tourCard" id="tourCard" role="dialog" aria-labelledby="tourTitle" hidden>
+        <p class="tNum" id="tourNum"></p><h3 id="tourTitle"></h3><p class="tTxt" id="tourText" aria-live="polite"></p>
+        <div class="tourBtns" id="tourBtns"></div>
       </div>
       <div class="spotCard" id="spotCard" hidden aria-live="polite">
         <button type="button" class="spotX" id="spotX" aria-label="關閉特徵說明">×</button>
@@ -267,7 +313,8 @@ dialog:modal{overscroll-behavior:contain}
       <div class="modeHead"><h2>礦物樣本盒</h2>
         <div class="modeRow" id="modeRow" role="group" aria-label="體驗模式"></div></div>
       <div class="hint" id="hint"></div>
-      <button type="button" class="btn small refLink" popovertarget="mohsRef" aria-controls="mohsRef">看摩氏硬度表，比對可能是什麼礦物</button>
+      <div class="panelBtns"><button type="button" class="btn small refLink" popovertarget="mohsRef" aria-controls="mohsRef">看摩氏硬度表，比對可能是什麼礦物</button>
+        <button type="button" class="btn small" id="btnTour">操作引導</button></div>
       <h3>拿起來看</h3>
       <div class="pickRow" id="pickRow"></div>
       <h3>手上拿什麼</h3>
@@ -4721,6 +4768,7 @@ function showSpot(s){
   $('#spotCard').hidden = false;
   s.material.color.setRGB(.75, .75, .75);   // 看過的圓圈變淡一點
   placeSpotCard();
+  tourEv('spot');
 }
 function closeSpot(){ openSpot = null; $('#spotCard').hidden = true; }
 function placeSpotCard(){
@@ -4882,7 +4930,7 @@ const TOOL_NOTE = {
   coin: '按住樣本表面拖一下，用銅幣刮。留下的痕跡可能是刮痕，也可能只是銅幣的粉末，用擦拭布擦擦看。',
   iron: '按住樣本表面拖一下，用鐵釘刮。留下的痕跡可能是刮痕，也可能只是鐵釘的粉末，用擦拭布擦擦看。',
   glass: '樣本會移到玻璃片上方，按住拖曳就是拿樣本最低的角去刮玻璃。想換一個角，先選「手」轉動樣本。',
-  cloth: '在樣本或玻璃片上按住來回拖曳，可以擦掉粉末；真正的刮痕擦不掉。',
+  cloth: '在樣本或玻璃片上按住來回拖曳，可以擦掉粉末；真正的刮痕擦不掉。擦拭布也在 3D 畫面右側，再點一次就換回剛剛的工具。',
   stone: '右手拿另一顆樣本，用它最尖的角去刮左手的樣本。比較硬的會刮傷比較軟的；比較軟的只會留下自己的粉末，用擦拭布擦擦看。摩氏硬度就是這樣互相刻劃排出來的。'
 };
 /* 刮玻璃用的玻璃片：一直平放在桌上 */
@@ -5135,9 +5183,11 @@ function glassPose(pressing){
   stoneAtPoint(P, touching ? 0 : .7);
   return touching ? { object: glassHold, point: P, localN: new V3(0, 1, 0) } : null;
 }
+let backTool = 'hand';   // 拿擦拭布之前的工具：再點一次右側擦拭布就換回來
 function setTool(t){
+  if (t !== 'cloth') backTool = t;
   tool = t;
-  document.querySelectorAll('#toolList [data-tool], #fabList [data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  document.querySelectorAll('#toolList [data-tool], #fabList [data-tool], #clothFab [data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
   canvas.classList.toggle('draw', t !== 'hand');
   rigSnap = true;
   layout();
@@ -5225,7 +5275,9 @@ function drawAt(e, start){
   if (start || !strokes || strokes.obj !== obj){
     const kinds = strokeKinds();
     strokes = kinds.map(([c, w, o, pw]) => newStroke(obj, c, w, o, pw)); strokes.obj = obj;
+    strokes.forEach(s => s.by = held.userData.letter);   // 哪一顆樣本造成的（清除刮痕時連玻璃片上的一起清）
     if (tool !== 'stone'){ noteTest(held.userData.letter, tool, kinds, strokes); setLast({ kind: 'tool', L: held.userData.letter, t: tool }); }
+    tourEv('scratch');
   }
   strokes.forEach(s => strokeAdd(s, p, hit.localN));
   return true;
@@ -5241,7 +5293,33 @@ function wipeAt(obj, p){
   }
   obj.userData.marks = marks.filter(s => !s.dead);
   checkWiped();
+  tourEv('wipe');
 }
+/* 清除刮痕：只清掉手上這顆樣本的痕跡（含它在玻璃片上刮出來的），紀錄表、記錄結果都不動。
+   痕跡太多時看不出新的一刮有沒有留下東西，清乾淨再刮一次比較好判斷。
+   還沒擦掉的粉末不算「擦掉了」（評分步驟②要真的用擦拭布擦）。 */
+function clearMarks(){
+  if (!held) return;
+  const L = held.userData.letter, keys = new Set();
+  let n = 0;
+  for (const o of [held, glassHold]){
+    const keep = [];
+    for (const s of o.userData.marks || []){
+      if (o === held || s.by === L){ o.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.dead = true; n++; if (s.test) keys.add(s.test); }
+      else keep.push(s);
+    }
+    o.userData.marks = keep;
+  }
+  strokes = null;
+  let unwiped = false;
+  for (const key of keys){
+    const [a, t] = key.split(':'), e = TEST[a] && TEST[a][t];
+    if (e && e.powder && !e.wiped){ e.cleared = true; unwiped = true; }
+  }
+  if (keys.size) store(K('mohs-test'), TEST);
+  toast(!n ? `樣本 ${L} 上沒有痕跡` : `已清除樣本 ${L} 的刮痕${unwiped ? '（還沒用擦拭布擦的粉末，不算擦掉）' : ''}`);
+}
+$('#btnClear').addEventListener('click', clearMarks);
 
 const ptrs = new Map();
 let drag = null, pinch = null;
@@ -5345,6 +5423,7 @@ function frame(){
   }
   if (held && spotsOn() && !REDUCE){ const k2 = .42 * (1 + .22 * Math.sin(performance.now() / 320)); for (const s of held.userData.spots || []) s.scale.setScalar(k2); }
   placeSpotCard();
+  tourTick();
   /* 手上的工具：很快跟上指標；擦拭布按著時會小幅度來回搓 */
   if (toolRig.visible){
     rigCur.lerp(rigGoal.pos, REDUCE ? 1 : .5);
@@ -5363,7 +5442,7 @@ function frame(){
 /* ================= 右側面板、紀錄表 ================= */
 function hintNow(){
   if (held && tool === 'glass') return `拿著<b>樣本 ${held.userData.letter}</b>：樣本會跟著游標移到<b>玻璃片</b>上方，按住拖曳就是拿它最低的角去刮玻璃。刮完可以換<b>擦拭布</b>擦擦看。`;
-  if (held && tool !== 'hand') return `左手拿著<b>樣本 ${held.userData.letter}</b>、右手拿著<b>${toolName()}</b>：${tool === 'cloth' ? '在有痕跡的地方按住來回拖曳就能擦。' : '在<b>樣本表面</b>按住拖曳就是刮一下。'}要轉動樣本，先選「手」。`;
+  if (held && tool !== 'hand') return `左手拿著<b>樣本 ${held.userData.letter}</b>、右手拿著<b>${toolName()}</b>：${tool === 'cloth' ? '在有痕跡的地方按住來回拖曳就能擦。' : '在<b>樣本表面</b>按住拖曳就是刮一下，刮完用畫面右側的<b>擦拭布</b>擦擦看。'}痕跡太多看不清楚，按右下角「清除刮痕」。要轉動樣本，先選「手」。`;
   if (held) return `正在看<b>樣本 ${held.userData.letter}</b>：拖曳可以轉動礦物；<b>點一下發亮的圓圈</b>，可以看這顆的顏色、光澤、形狀等特徵。選一樣工具就能刮刮看。看完按「放回去」。`;
   return '你坐在實驗桌前。<b>點一顆礦物</b>（或下面的代號）就能拿起來看、拿工具刮刮看；滾輪或兩指可以湊近看。';
 }
@@ -5377,11 +5456,18 @@ function renderSide(){
   /* 畫面左側的工具列：拿著樣本時才出現 */
   $('#toolFab').hidden = !held;
   $('#noteFab').hidden = !held;
+  $('#clothFab').hidden = !held;
+  const back = tool === 'cloth' && backTool !== 'hand' ? `（再點一次換回${backTool === 'stone' ? '另一顆樣本' : TOOLS[backTool].name}）` : '';
+  $('#clothBtn').title = '擦拭布：擦掉粉末' + back; $('#clothBtn').setAttribute('aria-label', $('#clothBtn').title);
   if (!held) noteOpen(false);
   if (!held) fabOpen(false);
-  $('#fabCur').textContent = toolName();
-  $('#fabIco').innerHTML = ICON[tool] + (tool === 'stone' && toolStone >= 0 ? `<span class="fabBadge">${LETTERS[toolStone]}</span>` : '');
-  $('#fabMain').setAttribute('aria-label', '手上工具：' + toolName() + '，點一下換工具'); $('#fabMain').title = toolName();
+  /* 左側工具鈕不顯示擦拭布（擦拭布在右側）：拿擦拭布時，左邊仍顯示剛剛的工具 */
+  const ft = tool === 'cloth' ? backTool : tool;
+  const ftName = ft === 'stone' ? (toolStone >= 0 ? '樣本 ' + LETTERS[toolStone] : '另一顆樣本') : TOOLS[ft].name;
+  $('#fabCur').textContent = ftName;
+  $('#fabIco').innerHTML = ICON[ft] + (ft === 'stone' && toolStone >= 0 ? `<span class="fabBadge">${LETTERS[toolStone]}</span>` : '');
+  $('#fabMain').setAttribute('aria-label', (tool === 'cloth' ? '左側工具：' : '手上工具：') + ftName + '，點一下換工具'); $('#fabMain').title = ftName;
+  document.querySelectorAll('#fabList [data-tool]').forEach(b => b.setAttribute('aria-pressed', tool !== 'cloth' && b.dataset.tool === tool));
   $('#fabStones').hidden = tool !== 'stone';
   $('#fabList').classList.toggle('picking', tool === 'stone');
   $('#fabStones').innerHTML = LETTERS.map((L, i) => { const inHand = held && held.userData.i === i; return `<button type="button" data-i="${i}" class="${inHand ? 'inHand' : ''}" aria-pressed="${i === toolStone}" aria-label="右手拿樣本 ${L}${inHand ? '（在左手上）' : ''}">${L}</button>`; }).join('');
@@ -5420,7 +5506,12 @@ const ICON = {
     <path d="M9 30l3-12 10-7 12 2 6 10-2 11-10 5-13-2z" fill="url(#gStone)" stroke="#76705f" stroke-width="1.3" stroke-linejoin="round"/>
     <path d="M12 18l10 5 12-10M22 23l3 16M22 23L9 30M25 39l13-5M34 13l4 21" fill="none" stroke="#76705f" stroke-width=".9" opacity=".55"/></svg>`
 };
-const FAB_ORDER = ['hand', 'nail', 'coin', 'iron', 'glass', 'cloth', 'stone'];
+const FAB_ORDER = ['hand', 'nail', 'coin', 'iron', 'glass', 'stone'];   // 擦拭布另外放在右側
+$('#clothIco').innerHTML = ICON.cloth;
+$('#clothBtn').addEventListener('click', () => {
+  if (tool === 'cloth') setTool(backTool === 'stone' && toolStone < 0 ? 'hand' : backTool);
+  else setTool('cloth');
+});
 $('#fabList').innerHTML = FAB_ORDER.map((k, i) => `<button type="button" class="fabRow" data-tool="${k}" aria-pressed="false" aria-label="${TOOLS[k].name}" title="${TOOLS[k].name}" style="--i:${i}"><span class="fabDisc">${ICON[k]}</span><span class="fabTag">${TOOLS[k].name}</span></button>`).join('') + '<div class="fabStones" id="fabStones" hidden></div>';
 
 /* ================= 畫面右側的「記下」：把最後一次刻劃的結果填進紀錄表 =================
@@ -5458,6 +5549,7 @@ $('#noteBtns').addEventListener('click', e => {
   }
   $('#noteDot').hidden = true;
   noteOpen(false); $('#noteMain').focus();
+  tourEv('noted');
 });
 $('#noteFab').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#noteCard').hidden){ e.preventDefault(); noteOpen(false); $('#noteMain').focus(); } });
 canvas.addEventListener('pointerdown', () => { if (!$('#noteCard').hidden) noteOpen(false); }, true);
@@ -5709,7 +5801,7 @@ function truthOf(def){
 function noteTest(L, t, kinds, strokes){
   const powderOnly = kinds.length > 0 && kinds.every(k => k[3]);   // 只留下粉末（工具或礦物比較軟）
   const e = ((TEST[L] ||= {})[t] ||= { powder: false, wiped: false });
-  if (powderOnly){ e.powder = true; e.wiped = false; strokes.forEach(s => s.test = L + ':' + t); }
+  if (powderOnly){ e.powder = true; e.wiped = false; delete e.cleared; strokes.forEach(s => s.test = L + ':' + t); }
   store(K('mohs-test'), TEST);
 }
 /* 粉末擦到看不太出來（透明度 < 0.3）就算擦掉了 */
@@ -5717,7 +5809,7 @@ function checkWiped(){
   const all = [glassHold, ...STONES].flatMap(o => o.userData.marks || []);
   let changed = false;
   for (const L in TEST) for (const t in TEST[L]){
-    const e = TEST[L][t]; if (!e.powder || e.wiped) continue;
+    const e = TEST[L][t]; if (!e.powder || e.wiped || e.cleared) continue;   // 用「清除刮痕」清掉的不算擦掉
     const key = L + ':' + t;
     if (!all.some(s => s.test === key && !s.dead && s.op >= .3)){ e.wiped = true; changed = true; }
   }
@@ -5906,6 +5998,193 @@ $('#modeRow').addEventListener('click', e => {
   store('mohs-mode', n); location.reload();
 });
 
+/* ================= 操作引導（第一次打開時） =================
+   用「聚焦」帶一遍，共 5 步：拿起樣本 → 點光點 → 展開工具選鐵釘、刮一下 → 拿擦拭布擦一擦 → 打開紀錄本選結果。
+   一步裡面可以有好幾個連續的聚焦（例如先聚焦工具按鈕、展開後直接聚焦鐵釘），整步做完才顯示一次「做到了！」成功畫面。
+   引導中只有聚焦框裡的東西點得到（3D 畫面裡其他按鈕、樣本都暫時點不到），學生真的做了那一步才往下走。
+   做過一次就記在這台裝置（mohs-tour），面板的「操作引導」可以再看；隨時可以「略過引導」。 */
+const TOUR = { on: false, i: 0, shown: -1, wipes: 0, hole: null, goal: null, ok: null, side: '', sideK: '' };
+const TSTEPS = [
+  { title: '拿起一顆樣本', ph: () => 0, parts: [['tray', () => '點樣本盒裡的任何一顆礦物，把它拿到眼前來看。']],
+    done: () => !!held, ok: '拿起來了！樣本已經舉到你眼前。' },
+  { title: '看看發亮的光點', ph: () => 0, parts: [['spot', () => TOUR.noSpot ? '拖曳轉一轉樣本，找到發亮的小光點，點一下。' : '點一下樣本上發亮的小光點，可以看這顆的顏色、光澤、形狀。']],
+    ev: 'spot', ok: '看到這顆的特徵了！其他光點之後也可以點點看。', ms: 2200 },
+  /* 展開工具 → 直接聚焦鐵釘 → 聚焦樣本刮一下 */
+  { title: '用鐵釘刮刮看', ph: () => tool === 'iron' ? 2 : !$('#fabList').hidden ? 1 : 0,
+    parts: [['fabMain', () => '點左邊的工具按鈕，展開後點選鐵釘。'], ['iron', () => '點選鐵釘，把它拿起來。'], ['stone', () => '在樣本表面按住、拖一下，用鐵釘刮刮看。']],
+    ev: 'scratch', ok: '刮好了！看看樣本上留下了什麼。鐵釘先放下。', ms: 2400, put: true },
+  /* 拿擦拭布 → 聚焦樣本擦一擦 */
+  { title: '用擦拭布擦擦看', ph: () => tool === 'cloth' ? 1 : 0,
+    parts: [['cloth', () => '留下的痕跡可能只是粉末。點右邊的擦拭布拿起來。'], ['stone', () => '在剛剛刮的地方按住來回擦。擦得掉的是粉末，擦不掉的才是真的刮痕。']],
+    ev: 'wipe', ok: '擦好了！擦掉的是粉末，還留著的才是刮痕。擦拭布先放下。', ms: 2400, put: true },
+  /* 打開紀錄本 → 聚焦選項 */
+  { title: '記下結果', ph: () => !$('#noteCard').hidden ? 1 : 0,
+    parts: [['note', () => '點右邊的紀錄本，把剛剛刮的結果記下來。'], ['noteCard', () => '依你看到的結果選一個，會自動填進下面的紀錄表。']],
+    ev: 'noted', ok: '記下來了！已經填進下面的紀錄表。' },
+  { title: '引導完成！', text: () => '接下來換其他工具、其他樣本試試看，填好一列就按紀錄表的「記錄」。痕跡太多看不清楚時，按右下角的「清除刮痕」。', end: true }
+];
+function tourOk(k){ TOUR.ok = { k, t: performance.now(), ms: TSTEPS[k].ms || 1500 }; }
+function tourEv(name){
+  if (!TOUR.on || TOUR.ok || !held) return;
+  const s = TSTEPS[TOUR.i];
+  if (!s || s.ev !== name) return;
+  if (name === 'scratch' && tool !== 'iron') return;         // 這一步要用鐵釘
+  if (name === 'wipe' && ++TOUR.wipes < 25) return;          // 來回擦一陣子才算
+  tourOk(TOUR.i);
+}
+function tourStart(fromBtn){
+  Object.assign(TOUR, { on: true, i: 0, shown: -1, wipes: 0, hole: null, goal: null, ok: null, side: '', sideK: '' });
+  if (held && tool !== 'hand') setTool('hand');   // 從頭帶：先換回手（光點只有拿著手的時候看得到）
+  fabOpen(false); noteOpen(false);
+  $('#tourDim').hidden = false; $('#tourCard').hidden = false;
+  if (fromBtn) view.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'nearest' });   // 從下面的面板按的（手機）：捲回 3D 畫面
+}
+function tourEnd(){
+  TOUR.on = false; store('mohs-tour', 1);
+  $('#tourDim').hidden = true; $('#tourCard').hidden = true;
+}
+$('#btnTour').addEventListener('click', () => tourStart(true));
+$('#tourBtns').addEventListener('click', e => { if (e.target.closest('[data-tour]')) tourEnd(); });
+$('#tourCard').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); tourEnd(); } });
+/* 引導中：3D 畫面裡只有聚焦框裡面點得到；點到外面就輕輕晃一下說明卡，提醒照著做 */
+function tourAllow(e){
+  if (e.target.closest && e.target.closest('#tourBtns')) return true;
+  if (TOUR.ok || !TOUR.goal) return false;
+  let x = e.clientX, y = e.clientY;
+  if (e.type === 'click' && e.detail === 0 && e.target.getBoundingClientRect){   // 鍵盤按的：看按鈕本身在不在框裡
+    const r = e.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2;
+  }
+  const v = view.getBoundingClientRect(), g = TOUR.goal;
+  x -= v.left; y -= v.top;
+  return x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h;
+}
+for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu']){
+  view.addEventListener(t, e => {
+    if (!TOUR.on || tourAllow(e)) return;
+    e.stopPropagation(); e.preventDefault();
+    if (t === 'pointerdown'){ const c = $('#tourCard'); c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); }
+  }, true);
+}
+/* 3D 物件在畫面上的範圍（用外框的 8 個角投影） */
+const tBox = new THREE.Box3(), tV = new V3();
+function screenRect(obj){
+  tBox.setFromObject(obj);
+  if (tBox.isEmpty()) return null;
+  const W = view.clientWidth, H = view.clientHeight;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < 8; k++){
+    tV.set(k & 1 ? tBox.max.x : tBox.min.x, k & 2 ? tBox.max.y : tBox.min.y, k & 4 ? tBox.max.z : tBox.min.z).project(camera);
+    const x = (tV.x + 1) / 2 * W, y = (1 - tV.y) / 2 * H;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function elRect(el, pad = 6){
+  if (!el || el.hidden || !el.offsetParent) return null;
+  const r = el.getBoundingClientRect(), v = view.getBoundingClientRect();
+  return { x: r.left - v.left - pad, y: r.top - v.top - pad, w: r.width + pad * 2, h: r.height + pad * 2, round: true };
+}
+const padR = (r, p) => r && { x: r.x - p, y: r.y - p, w: r.w + p * 2, h: r.h + p * 2 };
+function tourTarget(name){
+  switch (name){
+    case 'tray': return padR(screenRect(trayGroup), 8);
+    case 'spot': {
+      TOUR.noSpot = true;
+      for (const s of held.userData.spots || []){
+        const p = s.getWorldPosition(new V3());
+        if (hiddenBehind(p)) continue;
+        p.project(camera); TOUR.noSpot = false;
+        return { x: (p.x + 1) / 2 * view.clientWidth - 26, y: (1 - p.y) / 2 * view.clientHeight - 26, w: 52, h: 52, round: true };
+      }
+      return padR(screenRect(held), 10);   // 光點都在背面：框住整顆，讓他拖曳轉一轉
+    }
+    case 'stone': return padR(screenRect(held), 10);
+    case 'fabMain': return elRect($('#fabMain'));
+    case 'iron': return elRect($('#fabList [data-tool="iron"]'), 4);
+    case 'cloth': return elRect($('#clothBtn'));
+    case 'note': return elRect($('#noteMain'));
+    case 'noteCard': return elRect($('#noteCard'));
+  }
+  return null;
+}
+/* 每一格畫面：檢查這一步做了沒、更新聚焦的位置和說明卡 */
+function tourTick(){
+  if (!TOUR.on) return;
+  /* 成功畫面：停一下讓學生看到效果；還按著（正在刮、擦）就等放開後再計時 */
+  if (TOUR.ok){
+    const o = TOUR.ok;
+    if (ptrs.size) o.t = performance.now();
+    if (performance.now() - o.t > o.ms){
+      if (TSTEPS[o.k].put && held && tool !== 'hand'){ setTool('hand'); fabOpen(false); }   // 先把工具收起來，再引導下一步
+      TOUR.i = o.k + 1; TOUR.ok = null;
+    }
+  }
+  if (!TOUR.ok){
+    const s0 = TSTEPS[TOUR.i];
+    if (s0.done && s0.done() && (TOUR.i === 0 || held)){
+      if (TOUR.shown === TOUR.i) tourOk(TOUR.i);   // 看著這一步做到的：顯示成功畫面
+      else TOUR.i++;                                // 一進來就已經做到（例如已經拿著樣本）：直接跳過
+    }
+  }
+  const ok = TOUR.ok;
+  let s = TSTEPS[ok ? ok.k : TOUR.i];
+  let k = ok ? ok.k : TOUR.i;
+  if (!ok && !s.end && k > 0 && !held){ k = 0; s = TSTEPS[0]; }   // 中途放回去了：先請他再拿起來
+  if (!ok) TOUR.shown = k;
+  if (TSTEPS[TOUR.i] && TSTEPS[TOUR.i].ev !== 'wipe') TOUR.wipes = 0;
+  const p = s.end ? 0 : s.ph();
+  const W = view.clientWidth, H = view.clientHeight;
+  let tgt = s.end ? null : tourTarget(s.parts[p][0]);
+  if (ok && k === 0 && held) tgt = tourTarget('stone');   // 拿起來了：框住舉到眼前的樣本
+  TOUR.goal = ok ? null : tgt;
+  /* 聚焦框：平滑移過去 */
+  const goalR = tgt || { x: W / 2, y: H / 2, w: 0, h: 0 };
+  const h = TOUR.hole, a = REDUCE ? 1 : .35;
+  TOUR.hole = h ? { x: lerp(h.x, goalR.x, a), y: lerp(h.y, goalR.y, a), w: lerp(h.w, goalR.w, a), h: lerp(h.h, goalR.h, a) } : { ...goalR };
+  const R = TOUR.hole, dim = $('#tourDim');
+  Object.assign(dim.style, { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', borderRadius: tgt && tgt.round ? '999px' : '16px' });
+  dim.classList.toggle('none', !tgt); dim.classList.toggle('pulse', !!tgt && !ok); dim.classList.toggle('good', !!ok);
+  /* 說明卡內容（換步驟、換聚焦、變成成功畫面時才更新） */
+  const card = $('#tourCard');
+  const txt = ok ? s.ok : s.end ? s.text() : s.parts[p][1](), key = (ok ? 'ok' : '') + k + '-' + p + txt;
+  if (card.dataset.t !== key){
+    card.dataset.t = key;
+    card.classList.toggle('good', !!ok);
+    $('#tourNum').textContent = s.end ? '' : ok ? `✓ 第 ${k + 1} 步完成` : `操作引導 ${k + 1}／${TSTEPS.length - 1}`;
+    $('#tourTitle').textContent = ok ? '做到了！' : s.title;
+    $('#tourText').textContent = txt;
+    const btns = s.end ? '<button type="button" class="go" data-tour="end">開始實驗</button>' : '<button type="button" data-tour="skip">略過引導</button>';
+    if ($('#tourBtns').innerHTML !== btns) $('#tourBtns').innerHTML = btns;
+    if (s.end) card.querySelector('.go').focus({ preventScroll: true });
+  }
+  /* 說明卡放在聚焦框旁邊空間最大的一側，不蓋住要操作的地方 */
+  const cw = card.offsetWidth, ch = card.offsetHeight, m = 12;
+  let x, y;
+  if (!tgt){ x = (W - cw) / 2; y = (H - ch) / 2; }
+  else {
+    /* 要避開的範圍：聚焦框；手上拿著樣本時連樣本也避開（刮、擦、看光點都要看得到它） */
+    let A = R;
+    const sr = held && k > 0 ? screenRect(held) : null;
+    if (sr){ const x0 = Math.min(R.x, sr.x), y0 = Math.min(R.y, sr.y); A = { x: x0, y: y0, w: Math.max(R.x + R.w, sr.x + sr.w) - x0, h: Math.max(R.y + R.h, sr.y + sr.h) - y0 }; }
+    const roomOf = B => ({ right: W - (B.x + B.w), left: B.x, below: H - (B.y + B.h), above: B.y });
+    const fits = (B, sd) => roomOf(B)[sd] >= (sd === 'right' || sd === 'left' ? cw : ch) + m * 2;
+    const SIDES = (R.x + R.w / 2) < W / 2 ? ['right', 'left', 'below', 'above'] : ['left', 'right', 'below', 'above'];
+    /* 都放不下時：選蓋到最少的一側（貼著畫面邊緣，只蓋到樣本外框的一點點） */
+    const short = sd => roomOf(A)[sd] - (sd === 'right' || sd === 'left' ? cw : ch) - m * 2;
+    /* 同一個聚焦時，上一格放的那一側還放得下就不換，免得樣本在動時說明卡跳來跳去 */
+    const sk = k + '-' + p;
+    const side = (TOUR.side && fits(A, TOUR.side) && TOUR.sideK === sk) ? TOUR.side
+      : SIDES.find(sd => fits(A, sd)) || [...SIDES].sort((q1, q2) => short(q2) - short(q1))[0];
+    TOUR.side = side; TOUR.sideK = sk;
+    const cx = A.x + A.w / 2;
+    if (side === 'right'){ x = A.x + A.w + m; y = R.y + R.h / 2 - ch / 2; }
+    else if (side === 'left'){ x = A.x - cw - m; y = R.y + R.h / 2 - ch / 2; }
+    else if (side === 'below'){ x = cx - cw / 2; y = A.y + A.h + m; }
+    else { x = cx - cw / 2; y = A.y - ch - m; }
+  }
+  card.style.left = clamp(x, 8, W - cw - 8) + 'px'; card.style.top = clamp(y, 8, H - ch - 8) + 'px';
+}
+
 /* ================= 開始 ================= */
 renderModes();
 renderStu();
@@ -5927,6 +6206,7 @@ setTimeout(async () => {   // 先讓「正在準備」的字出現，再開始�
   $('#loading').hidden = true;
   if (usedFallback) toast(`有 ${usedFallback} 顆標本載入失敗，先用簡化的模型代替`);
   setView('seat', true); cam.target.copy(goal.target); cam.phi = goal.phi; cam.dist = goal.dist;
+  if (!store('mohs-tour')) tourStart();   // 第一次打開：帶一遍操作
   frame();
 }, 30);
 </script>
