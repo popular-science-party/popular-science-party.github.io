@@ -4163,6 +4163,22 @@ const stuReady = () => /^[0-9A-Za-z一-鿿-]{1,12}$/.test(STU.cls.trim()) && +ST
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 function saveQ(){ store('mohs-q', upQ); }
 function saveStu(){ store('mohs-stu', STU); }
+/* 同一台裝置換了新的課堂（例如下一班用新的課堂碼）：清掉上一位的紀錄、解鎖、代號對應，從 3 顆模式重新開始。
+   OWNER＝目前這些紀錄是在哪個課堂做的（自己練習是 ''）；同一個課堂重新打開不會清。 */
+let OWNER = store('mohs-owner'); if (OWNER == null) OWNER = STU.pin || '';
+const PROG_KEYS = [3, 6, 9].flatMap(m => ['mohs-rec', 'mohs-recs', 'mohs-test', 'mohs-mut', 'mohs-done', 'mohs-ruler', 'mohs-rulrec'].map(k => k + '-' + m)).concat(['mohs-unlock', 'mohs-mode']);
+function hasProgress(){ try { return PROG_KEYS.some(k => localStorage.getItem(k) !== null); } catch (e){ return false; } }
+function claimDevice(pin){
+  if (OWNER === pin) return false;
+  const had = hasProgress();
+  OWNER = pin; store('mohs-owner', pin);
+  if (!had) return false;
+  try { PROG_KEYS.concat([3, 6, 9].map(m => 'mohs-order-' + m), ['mohs-tour']).forEach(k => localStorage.removeItem(k)); } catch (e){}
+  STU.cls = ''; STU.grp = ''; STU.seat = ''; STU.pin = pin; saveStu();
+  store('mohs-fresh', 1);
+  location.reload();
+  return true;
+}
 async function api(body){
   const r = await fetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   return r.json();
@@ -4180,6 +4196,7 @@ async function joinClass(pin, quiet){
       if (STU.pin === pin){ STU.pin = ''; saveStu(); }
       CLASS = null; if (quiet) JOIN.err = '上次的課堂：' + JOIN.err + '現在是自己練習。';
     } else {
+      if (claimDevice(pin)) return;
       CLASS = { pin, teacher: r.teacher || '', label: r.label || '', pass: r.pass >= 1 && r.pass <= 100 ? +r.pass : 0 };
       STU.pin = pin; saveStu();
       if (!quiet) toast('已加入課堂！填好班級、小組、座號，按紀錄表的「記錄」就會送給老師。');
@@ -4187,7 +4204,7 @@ async function joinClass(pin, quiet){
   } catch (e){
     JOIN.busy = false;
     // 網路不通：先當作已加入，紀錄會排隊，連上後再送
-    if (STU.pin === pin || !quiet){ CLASS = { pin, teacher: '', label: '' }; STU.pin = pin; saveStu(); JOIN.err = '網路好像不通，紀錄會先存著，連上網路後自動上傳。'; }
+    if (STU.pin === pin || !quiet){ if (claimDevice(pin)) return; CLASS = { pin, teacher: '', label: '' }; STU.pin = pin; saveStu(); JOIN.err = '網路好像不通，紀錄會先存著，連上網路後自動上傳。'; }
   }
   renderStu(); renderRecTable(); renderFinish(); flushUp();
 }
@@ -6189,6 +6206,7 @@ function tourTick(){
 renderModes();
 renderStu();
 flushUp();   // 上次沒送出的紀錄，開頁時再送一次
+if (store('mohs-fresh')){ try { localStorage.removeItem('mohs-fresh'); } catch (e){} setTimeout(() => toast('換了新的課堂：這台裝置上之前的紀錄已清除，從頭開始'), 600); }
 { // 用老師的課堂連結（?pin=）打開，或上次加入的課堂還沒結束 → 自動加入
   const q = new URLSearchParams(location.search).get('pin');
   if (UPLOAD_URL && q) joinClass(q, false);
