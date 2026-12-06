@@ -18,6 +18,14 @@
       desc: '拿起博物館掃描的真實礦物標本，用指甲、銅幣、鐵釘、玻璃片刮刮看，分辨刮痕和粉末，推測硬度並排出自己的硬度尺。分 3、6、9 顆三種模式。',
       level: '國中', topic: '地球科學', tags: ['3D 操作', '可開課收資料'],
       art: 'rock', upload: true
+    },
+    {
+      id: 'em-accelerator',
+      href: 'em-accelerator/',
+      title: '電磁加速器',
+      desc: '自己繞線圈、選電池，讓鋼珠沿著軌道加速去撞倒積木、飛越缺口、衝過迴圈。只改一樣東西做公平測試，收集發現卡，找出讓電磁鐵變強的方法；過關後還能在沙盒蓋自己的軌道。',
+      level: '國小', topic: '電與磁', tags: ['3D 遊戲', '可開課收資料', '續玩碼'],
+      art: 'coil', upload: true
     }
   ];
   PSP.tool = id => PSP.TOOLS.find(t => t.id === id) || null;
