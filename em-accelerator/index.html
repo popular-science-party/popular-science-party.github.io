@@ -122,6 +122,9 @@ body.sb .hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 128px);w
 .dcard .badge2{display:inline-block;margin-top:4px;font-size:11px;color:#fff;background:#2e7d4f;border-radius:999px;padding:0 8px}
 #shop svg{width:18px;height:18px;vertical-align:-3px;flex:0 0 auto}
 #acctBtn.on{background:#e8f6ee;border-color:#3a9a62;color:#1f6b40}
+#acctBtn.warn{background:#fff3e0;border-color:#e08a00;color:#8a4b00}
+#acct .who{font-size:17px;font-weight:800}
+#acct input.bad,#acct select.bad{border-color:var(--bad);background:#fff3f3}
 #acct section{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
 #acct h3{margin:0 0 6px;font-size:16px}
 #acct .code{font:800 30px/1.2 ui-monospace,Consolas,monospace;letter-spacing:4px;margin:4px 0}
@@ -6536,7 +6539,7 @@ function renderPop() {
   const pop = $('pop'), k = openTool;
   if (k === 'level') {
     pop.innerHTML = '<h3>選擇關卡</h3><div class="opts one">' + LV.LEVELS.map(l =>
-      { const lockB = l.id > 1 && blueEarned() < 1 && !UNLOCK_ALL; return `<button type="button" data-lv="${l.id}" aria-pressed="${LEVEL.id === l.id}" ${l.locked || lockB ? 'disabled' : ''}>${l.name}<small>${l.locked ? '製作中' : lockB ? '先在第 1 關拿到 1 顆探究星' : (best[l.id] ? '★'.repeat(best[l.id]) : '還沒過關')}</small></button>`; }).join('') +
+      { const why = lvLockWhy(l.id); return `<button type="button" data-lv="${l.id}" aria-pressed="${LEVEL.id === l.id}" ${l.locked || why ? 'disabled' : ''}>${l.name}<small>${l.locked ? '製作中' : why || (best[l.id] ? '★'.repeat(best[l.id]) : '還沒過關')}</small></button>`; }).join('') +
       `<button type="button" data-lv="sb" aria-pressed="${LEVEL.id === 'sb'}" ${sbUnlocked() ? '' : 'disabled'}>沙盒：自己拼軌道<small>${sbUnlocked() ? '自由設計' : '通過第 6 關、有探究星後開放'}</small></button>` + '</div>';
     pop.setAttribute('aria-label', '選擇關卡');
     pop.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => { closePop(); loadLevel(b.dataset.lv === 'sb' ? 'sb' : Number(b.dataset.lv)); }));
@@ -7029,6 +7032,13 @@ const UNLOCK_ALL = TESTER || (LOCAL && QS.get('unlock') === '1');   // 老師預
 if (TESTER) {   // 商店的東西全部已經擁有
   PG.owned = { expand: 3, skins: ['alu', 'acrylic', 'wood', 'blocks', 'glow'], mechs: ['lift', 'pendulum', 'catapult'], themes: ['space', 'ocean'] };
 }
+// 關卡依序解鎖：過了前一關才開下一關（第 1 關還要拿到 1 顆探究星）；已經過關的關卡一直可以玩
+function lvLockWhy(id) {
+  if (UNLOCK_ALL || id === 1 || (best[id] || 0) >= 1) return '';
+  if (blueEarned() < 1) return '先在第 1 關拿到 1 顆探究星';
+  const prev = [...LV.LEVELS].reverse().find(l => l.id < id && !l.locked);
+  return prev && (best[prev.id] || 0) < 1 ? '先通過第 ' + prev.id + ' 關' : '';
+}
 const sbUnlocked = () => UNLOCK_ALL || ((best[6] || 0) >= 1 && blueEarned() >= 1);
 const tutorial = () => LEVEL && LEVEL.id === 1 && blueEarned() < 1 && !UNLOCK_ALL;   // 第 1 關新手引導：要先拿到第一顆探究星
 
@@ -7465,10 +7475,20 @@ const SAVE = Object.assign({ code: '', at: 0, dirty: false, owner: '' }, loadJSO
 const keepSave = () => saveJSON('emaccel-save', SAVE);
 let SUM = loadJSON('emaccel-sum');      // 還沒送出的成績 { pin, key, sent }
 let CLASS = null, RESETTING = false;
-const NET = { joinBusy: false, joinErr: '', upBusy: false, upErr: '', upAt: 0, saveBusy: false, saveErr: '', loadBusy: false, loadErr: '', confirm: null, ask: null, t1: 0, t2: 0 };
+const NET = { stuErr: '', joinBusy: false, joinErr: '', upBusy: false, upErr: '', upAt: 0, saveBusy: false, saveErr: '', loadBusy: false, loadErr: '', confirm: null, ask: null, t1: 0, t2: 0 };
 if (!PG.uid) { PG.uid = newId(); saveJSON(STORE.prog, PG); }      // 學生在成績表裡的固定編號（跟著續玩碼走）
 const fmtCode = c => c ? c.slice(0, 3) + '-' + c.slice(3) : '';
-const stuReady = () => /^[0-9A-Za-z一-鿿-]{1,12}$/.test(STU.cls.trim()) && Number.isInteger(+STU.grp) && +STU.grp >= 1 && +STU.grp <= 20 && Number.isInteger(+STU.seat) && +STU.seat >= 1 && +STU.seat <= 60;
+// 學生資料要按「送出」才算數（STU.ok），沒送出就不上傳成績
+function stuMissing() {
+  const m = [], c = String(STU.cls || '').trim(), s = String(STU.seat || '').trim();
+  if (!c) m.push(['cls', '班級']); else if (!/^[0-9A-Za-z一-鿿-]{1,12}$/.test(c)) m.push(['cls', '班級（只能用數字、英文或中文）']);
+  if (!(Number.isInteger(+STU.grp) && +STU.grp >= 1 && +STU.grp <= 20)) m.push(['grp', '小組']);
+  if (!s) m.push(['seat', '座號']); else if (!(Number.isInteger(+s) && +s >= 1 && +s <= 60)) m.push(['seat', '座號（1～60）']);
+  return m;
+}
+const stuValid = () => stuMissing().length === 0;
+if (STU.ok === undefined) { STU.ok = stuValid(); saveStu(); }   // 舊版已經填好的學生不用重填
+const stuReady = () => !!STU.ok && stuValid();
 const hasProgress = () => Object.keys(PG.disc).length > 0 || Object.values(best).some(v => v > 0);
 async function api(body, keepalive) {
   const r = await fetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), keepalive: !!keepalive });
@@ -7604,17 +7624,28 @@ function enterClass(pin, r) {
   STU.pin = pin; saveStu();
   if (SAVE.owner !== pin) { SAVE.owner = pin; keepSave(); }
   NET.ask = null; classTouch(); flushSum();
+  if (!stuReady() && !$('acct').open) { closePop(); $('acct').showModal(); }   // 加入後一定要填資料
+}
+function submitStu() {
+  $('acctBody').querySelectorAll('[data-s]').forEach(el => { STU[el.dataset.s] = el.value; });
+  const m = stuMissing();
+  if (m.length) { NET.stuErr = '還沒填完：' + m.map(x => x[1]).join('、'); STU.ok = false; saveStu(); renderAcct(); renderAcctBtn();
+    const el = $('acctBody').querySelector('[data-s="' + m[0][0] + '"]'); if (el) el.focus(); return; }
+  STU.cls = STU.cls.trim(); STU.ok = true; saveStu(); NET.stuErr = '';
+  NET.quiet = true; classTouch(); NET.quiet = false;
+  renderAcct(); renderAcctBtn();
 }
 function leaveClass() { CLASS = null; STU.pin = ''; saveStu(); NET.joinErr = ''; SUM = null; saveJSON('emaccel-sum', null); renderAcct(); renderAcctBtn(); }
 /* ---- 畫面 ---- */
 function renderAcctBtn() {
   const b = $('acctBtn'); b.hidden = !UPLOAD_URL;
-  b.textContent = CLASS ? '課堂 ' + CLASS.pin : '課堂／存檔';
-  b.classList.toggle('on', !!CLASS);
+  const need = CLASS && !stuReady();
+  b.textContent = CLASS ? '課堂 ' + CLASS.pin + (need ? '・請填資料' : '') : '課堂／存檔';
+  b.classList.toggle('on', !!CLASS && !need); b.classList.toggle('warn', !!need);
 }
 function upStatus() {
   const time = t => new Date(t).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-  if (!stuReady()) return { cls: '', st: '填好班級、小組、座號，成績就會自動送給老師。' };
+  if (!stuReady()) return { cls: 'err', st: '還沒送出班級、小組、座號，老師收不到你的成績。' };
   if (NET.upBusy) return { cls: '', st: '上傳中…' };
   if (NET.upErr) return { cls: 'err', st: esc(NET.upErr) + ' <button class="btn small" type="button" data-a="retry">重新上傳</button>' };
   if (SUM && !SUM.sent) return { cls: '', st: '有新的進步，等一下會自動送出。' };
@@ -7645,9 +7676,15 @@ function renderAcct() {
     const sc = emScore(emSummary());
     const { st, cls } = upStatus();
     h += `<section><h3>課堂 ${esc(CLASS.pin)}</h3>${who ? `<p class="note">${who}</p>` : ''}
-      <div class="frow"><label>班級<input class="w3" data-s="cls" value="${esc(STU.cls)}" maxlength="12" placeholder="601" autocomplete="off"></label>
-      <label>小組<select data-s="grp"><option value="">—</option>${Array.from({ length: 12 }, (_, i) => `<option ${+STU.grp === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
-      <label>座號<input class="w2" data-s="seat" type="number" inputmode="numeric" min="1" max="60" value="${esc(STU.seat)}"></label></div>
+      ${stuReady()
+        ? `<div class="frow"><span class="who">${esc(STU.cls.trim())} 班・第 ${+STU.grp} 組・${+STU.seat} 號</span><button class="btn small" type="button" data-a="edit">修改</button></div>`
+        : (() => { const bad = new Set(NET.stuErr ? stuMissing().map(m => m[0]) : []), inv = k => bad.has(k) ? ' class="bad" aria-invalid="true"' : '';
+          return `<p class="note">先填好你的<b>班級、小組、座號</b>，再按「送出」。送出後，成績才會傳給老師。</p>
+      <div class="frow"><label>班級<input class="w3${bad.has('cls') ? ' bad' : ''}" data-s="cls" value="${esc(STU.cls)}" maxlength="12" autocomplete="off"${bad.has('cls') ? ' aria-invalid="true"' : ''}></label>
+      <label>小組<select data-s="grp"${inv('grp')}><option value="">請選擇</option>${Array.from({ length: 12 }, (_, i) => `<option ${+STU.grp === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label>座號<input class="w2${bad.has('seat') ? ' bad' : ''}" data-s="seat" type="number" inputmode="numeric" min="1" max="60" value="${esc(STU.seat)}"${bad.has('seat') ? ' aria-invalid="true"' : ''}></label>
+      <button class="btn small primary" type="button" data-a="stuok">送出</button></div>
+      ${NET.stuErr ? `<p class="stat err" role="alert">${esc(NET.stuErr)}</p>` : ''}`; })()}
       <p class="stat">目前成績：發現卡 ${emSummary().disc.length} 張、過關 ${Object.keys(emSummary().lv).length} 關（總分 ${sc.total}%）</p>
       <p class="stat ${cls}" id="upStat">${st}</p>${NET.joinErr ? `<p class="stat err">${esc(NET.joinErr)}</p>` : ''}
       <div class="frow"><button class="btn small" type="button" data-a="leave">離開課堂</button></div></section>`;
@@ -7657,7 +7694,8 @@ function renderAcct() {
   h += `<section><h3>續玩碼</h3>${SAVE.code
       ? `<div class="code">${fmtCode(SAVE.code)}</div><p class="note">換一台裝置時，在下面輸入這組碼就能接著玩。記在聯絡簿或拍照存起來。</p><p class="stat">${ss}</p>`
       : `<p class="note">拿到第一顆星星或第一張發現卡後，會自動存到雲端並給你一組續玩碼。</p>`}
-    <div class="frow"><label>有續玩碼？<input class="w6" id="codeIn" maxlength="7" placeholder="例如 K7P-3MQ" autocomplete="off" autocapitalize="characters"></label>
+    <p class="note">有續玩碼（6 碼，像 K7P-3MQ 這樣）的話，輸入後按「讀取進度」。</p>
+    <div class="frow"><label>續玩碼<input class="w6" id="codeIn" maxlength="7" autocomplete="off" autocapitalize="characters"></label>
     <button class="btn small" type="button" data-a="load" ${NET.loadBusy ? 'disabled' : ''}>${NET.loadBusy ? '讀取中…' : '讀取進度'}</button></div>
     ${NET.loadErr ? `<p class="stat err">${esc(NET.loadErr)}</p>` : ''}
     <div class="frow"><button class="btn small danger" type="button" data-a="new">換人玩（開新的進度）</button></div></section>`;
@@ -7673,6 +7711,8 @@ $('acctBody').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a;
   if (a === 'join') joinClass($('pinIn').value);
+  else if (a === 'stuok') submitStu();
+  else if (a === 'edit') { STU.ok = false; saveStu(); NET.stuErr = ''; renderAcct(); setTimeout(() => { const el = $('acctBody').querySelector('[data-s="cls"]'); if (el) el.focus(); }); }
   else if (a === 'leave') leaveClass();
   else if (a === 'retry') { NET.upErr = ''; flushSum(); }
   else if (a === 'load') loadCode($('codeIn').value);
@@ -7686,11 +7726,12 @@ $('acctBody').addEventListener('click', e => {
   }
   renderAcctBtn();
 });
-$('acctBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pinIn') joinClass(e.target.value); if (e.key === 'Enter' && e.target.id === 'codeIn') loadCode(e.target.value); });
+$('acctBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.s) { e.preventDefault(); submitStu(); return; } if (e.key === 'Enter' && e.target.id === 'pinIn') joinClass(e.target.value); if (e.key === 'Enter' && e.target.id === 'codeIn') loadCode(e.target.value); });
 $('acctBody').addEventListener('change', e => {
   const k = e.target.dataset.s; if (!k) return;
   // 只更新狀態那一行，不重畫整個視窗（不然學生按 Tab 換下一格時游標會跑掉）
   STU[k] = e.target.value; saveStu();
+  if (NET.stuErr && !stuMissing().some(m => m[0] === k)) { e.target.classList.remove('bad'); e.target.removeAttribute('aria-invalid'); }
   NET.quiet = true; classTouch(); NET.quiet = false;
   const u = upStatus(), el = $('upStat'); if (el) { el.className = 'stat ' + u.cls; el.innerHTML = u.st; }
 });
