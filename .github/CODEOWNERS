@@ -1,0 +1,11 @@
+# 全站負責人。目前只有一位維護者，所以分支保護不要勾「Require review from Code Owners」，
+# 否則自己開的 PR 會無法合併。之後有協作者再改成必須核准。
+* @weston94503
+
+# 改動前要特別看的地方
+/config.js @weston94503
+/teacher/ @weston94503
+/privacy/ @weston94503
+/.claude/ @weston94503
+/.github/ @weston94503
+/_tests/ @weston94503
