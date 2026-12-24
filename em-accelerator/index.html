@@ -166,6 +166,7 @@ body.sb .hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + var(--lv
 .tools{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;z-index:4}
 .camrig{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:10px;z-index:4}
 body.sb .camrig{display:flex}
+body.sb .rail:not([hidden]) ~ .camrig{right:calc(max(12px,env(safe-area-inset-right)) + 80px)}   /* 沙盒調整線圈時，轉動按鈕讓到旁邊，不蓋住線圈工具 */
 .go{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:4;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle at 35% 30%,#4f95cc,#24608f);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,100,.4)}
 .go svg{width:32px;height:32px;margin-left:4px}
 .go:disabled{opacity:.55;cursor:not-allowed}
@@ -236,18 +237,73 @@ td.what .warn{color:var(--bad);font-weight:700;font-size:calc(12px*var(--fs))}
   .go{width:62px;height:62px}
   .hint{width:calc(100% - 24px);bottom:86px;font-size:calc(15px*var(--fs))}
   body.sb .hint{width:calc(100% - 24px)}
+  body.sb .rail{display:grid;grid-template-columns:repeat(2,44px);gap:8px;transform:translateY(-62%)}
+  body.sb .rail .who{grid-column:1/-1;justify-self:center}
+  body.sb .rail:not([hidden]) ~ .camrig{display:none}
   html[data-fs="1"]{--fs:1.12;--bs:1}
   html[data-fs="2"]{--fs:1.25;--bs:1}
 }
 @media (max-width:480px){
-  .tools{gap:4px}
-  .tools .round{width:38px;height:38px}
+  .tools{gap:3px}
+  .tools .round{width:min(38px,calc((100vw - 106px)/7));height:min(38px,calc((100vw - 106px)/7))}
   .go{width:54px;height:54px}
   html[data-fs="1"]{--fs:1.08}
   html[data-fs="2"]{--fs:1.15}
 }
 @media (max-height:760px){html[data-fs="2"]{--bs:1.05}}
 @media (max-height:760px) and (max-width:640px){html[data-fs="2"]{--bs:1}}
+.lvmore,.traytog{display:none}
+/* 手機橫向：高度很矮（安卓瀏覽器有網址列時只剩約 290px），說明收成一條、線圈工具排成格子、零件盤變成一排 */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--el:max(10px,env(safe-area-inset-left));--er:max(10px,env(safe-area-inset-right));--et:max(8px,env(safe-area-inset-top));--eb:max(8px,env(safe-area-inset-bottom))}
+  html[data-fs]{--bs:1}
+  html[data-fs="1"]{--fs:1.1}
+  html[data-fs="2"]{--fs:1.2}
+  .round{width:44px;height:44px}
+  .round svg{width:22px;height:22px}
+  .lvl{left:var(--el);top:var(--et);padding:4px 10px 5px;border-radius:14px;max-width:calc(100% - 170px)}
+  .lvl h1{font-size:calc(15px*var(--fs));gap:6px}
+  .lvl h1>span{white-space:nowrap}
+  .lvl .row{gap:8px;font-size:calc(14px*var(--fs))}
+  .lvl .stars svg{width:16px;height:16px}
+  .lvmore{display:inline-block}
+  .lvl:not(.open) p,.lvl:not(.open) .cost small{display:none}
+  .lvl.open{z-index:7;max-width:min(460px,calc(100% - 170px));background:rgba(251,251,250,.96)}
+  .board{right:var(--er);top:var(--et);padding:4px 10px;border-radius:12px;min-width:0;font-size:calc(12px*var(--fs))}
+  .board .t{display:none}
+  .board .r b{font-size:calc(13px*var(--fs))}
+  .rail{right:var(--er);top:calc(var(--et) + var(--boardh,40px) + 6px);transform:none;display:grid;grid-template-columns:repeat(2,44px);gap:6px 8px}
+  .rail .who{grid-column:1/-1;justify-self:center;font-size:12px;padding:0 10px}
+  .camrig{right:var(--er);top:calc(var(--et) + var(--boardh,40px) + 6px);transform:none;gap:6px}
+  body.sb .rail:not([hidden]) ~ .camrig{display:none}
+  .tools{left:var(--el);bottom:var(--eb);gap:6px}
+  .go{right:var(--er);bottom:var(--eb);width:60px;height:60px}
+  .hint,body.sb .hint{left:calc(var(--el) + 356px);right:calc(var(--er) + 68px);top:auto;bottom:var(--eb);width:auto;transform:none;font-size:calc(14px*var(--fs));line-height:1.35}
+  .tray{left:var(--el);right:calc(var(--er) + 112px);bottom:calc(var(--eb) + 50px);width:auto;transform:none;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:16px}
+  .tray .tabs{flex:none;margin:0;gap:2px}
+  .tray .tabs button,.tray .tabs button.gear{flex:none;min-height:44px;padding:0 8px;font-size:calc(14px*var(--fs))}
+  .tiles{flex:1;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .tiles::-webkit-scrollbar{display:none}
+  .tiles .note{display:none}
+  .tile{flex:none;width:50px;height:50px;font-size:calc(11px*var(--fs));touch-action:pan-x}   /* 左右滑＝捲動，往上拖＝拿零件 */
+  .tile svg{width:22px;height:22px}
+  .traytog{display:block;flex:none;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .tray.mini{right:auto}
+  .tray.mini .tabs,.tray.mini .tiles{display:none}
+  .result{top:50%;width:min(440px,calc(100% - 32px));padding:10px 16px}
+  .predict{right:var(--er);bottom:var(--eb);max-height:calc(100% - 16px)}
+  .clip{left:var(--el);bottom:calc(var(--eb) + 50px);max-height:calc(100% - 70px)}
+  dialog.recs{max-height:calc(100% - 16px);padding:10px 14px}
+}
+@media (orientation:landscape) and (max-height:345px){
+  .rail{grid-template-columns:repeat(3,44px)}
+  .tray{right:calc(var(--er) + 162px)}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:740px){
+  html[data-fs="2"]{--fs:1.13}
+  .tools{gap:3px}
+  .hint,body.sb .hint{left:calc(var(--el) + 334px);font-size:calc(12px*var(--fs));line-height:1.25}
+}
 #sizeBtn b{font-size:20px;line-height:1}
 .fixbtn{position:fixed;left:0;top:0;z-index:50;transform-origin:0 0;width:280px;min-height:60px;padding:8px 14px;border:3px solid #fff;border-radius:18px;background:var(--bad);color:#fff;font-size:18px;font-weight:800;line-height:1.3;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .fixbtn small{display:block;font-size:13px;font-weight:600}
@@ -260,7 +316,7 @@ td.what .warn{color:var(--bad);font-weight:700;font-size:calc(12px*var(--fs))}
   <div class="fpLabel" id="fpLabel" hidden>鋼珠視角</div>
 
   <section class="lvl glass" aria-live="polite">
-    <h1><span id="lvName"></span><button type="button" id="lvBtn" aria-expanded="false" aria-controls="pop">換關卡</button><button type="button" id="acctBtn" hidden>課堂／存檔</button></h1>
+    <h1><span id="lvName"></span><button type="button" id="lvBtn" aria-expanded="false" aria-controls="pop">換關卡</button><button type="button" class="lvmore" id="lvMore" aria-expanded="false" aria-controls="lvGoal">說明</button><button type="button" id="acctBtn" hidden>課堂／存檔</button></h1>
     <p id="lvGoal"></p>
     <div class="row">
       <div class="stars" id="stars"></div>
@@ -278,6 +334,7 @@ td.what .warn{color:var(--bad);font-weight:700;font-size:calc(12px*var(--fs))}
   <div class="tray glass" id="tray" hidden aria-label="沙盒零件">
     <div class="tabs" role="tablist"></div>
     <div class="tiles" id="tiles"></div>
+    <button type="button" class="traytog" id="trayTog" aria-expanded="true">收起</button>
   </div>
   <section class="pcard glass" id="pcard" hidden role="dialog" aria-label="零件設定"></section>
   <div class="ghost" id="ghost" hidden aria-hidden="true"></div>
@@ -6545,8 +6602,10 @@ function renderRail() {
   badges.forEach((b, i) => b.classList.toggle('sel', i === sel));
 }
 function selectCoil(i) { if (anim) return; sel = i; closePop(); renderRail(); renderHint(); }
+const phoneWide = matchMedia('(orientation:landscape) and (max-height:500px)');   // 手機橫向，條件要和 CSS 那一段相同
 function placePop(btn, left) {
-  const pop = $('pop'), br = btn.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const pop = $('pop'), sr = stage.getBoundingClientRect(); let br = btn.getBoundingClientRect();
+  if (phoneWide.matches && $('rail').contains(btn)) { const rr = $('rail').getBoundingClientRect(); br = new DOMRect(rr.left, br.top, rr.width, br.height); }   // 工具排成格子時，面板不要蓋住旁邊的工具
   pop.classList.toggle('wide', left === 'right');
   const ph = pop.offsetHeight, pw = pop.offsetWidth;
   if (left === 'above') {   // 左下角工具列：面板開在按鈕上方
@@ -6581,6 +6640,8 @@ function closePop() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); $('clip').hidden = true; } });
 document.addEventListener('pointerdown', e => { if (openTool && !$('pop').contains(e.target) && !$('rail').contains(e.target) && e.target !== $('lvBtn') && !$('sizeBtn').contains(e.target)) closePop(); });
+$('lvMore').addEventListener('click', () => { const on = document.querySelector('.lvl').classList.toggle('open'); $('lvMore').setAttribute('aria-expanded', String(on)); $('lvMore').textContent = on ? '收起' : '說明'; });
+$('trayTog').addEventListener('click', () => { const mini = $('tray').classList.toggle('mini'); $('trayTog').setAttribute('aria-expanded', String(!mini)); $('trayTog').textContent = mini ? '打開零件盤' : '收起'; });
 $('sizeBtn').addEventListener('click', e => { e.stopPropagation(); openTool === 'size' ? closePop() : openPop('size', $('sizeBtn')); });
 $('lvBtn').addEventListener('click', e => { e.stopPropagation(); openTool === 'level' ? closePop() : openPop('level', $('lvBtn')); });
 function stepper(label, minus, plus) {
@@ -7041,6 +7102,7 @@ function loadLevel(id, keepSel) {
   else if (view.el > 0.9) { view.az = -0.45; view.el = 0.34; view.zoom = 1; }
   resetRun(); renderRail(); renderTop(); renderHint();
   $('clip').hidden = true;
+  syncPanels();
   if (!(isSb && keepSel)) frame();   // 沙盒改零件時不要把畫面跳回原位
   dirty = true;
 }
@@ -7821,11 +7883,16 @@ function setFontSize(i, quiet) {
   fontSize = FS_NAMES[i] ? i : 0;
   document.documentElement.dataset.fs = fontSize;
   if (!quiet) saveJSON('emaccel-fontsize', fontSize);
+  syncPanels();
   dirty = true;
 }
 setFontSize(loadJSON('emaccel-fontsize'), true);
-// 沙盒的提示字要排在關卡卡片下面，卡片高度會跟著字體大小變
-new ResizeObserver(() => $('stage').style.setProperty('--lvlh', document.querySelector('.lvl').offsetHeight + 'px')).observe(document.querySelector('.lvl'));
+// 提示字排在關卡卡片下面、線圈工具排在測速板下面（手機橫向），面板高度會跟著關卡和字體大小變
+function syncPanels() {
+  for (const [v, s] of [['--lvlh', '.lvl'], ['--boardh', '.board']]) $('stage').style.setProperty(v, document.querySelector(s).offsetHeight + 'px');
+}
+const panelRO = new ResizeObserver(syncPanels);
+for (const s of ['.lvl', '.board']) panelRO.observe(document.querySelector(s));
 
 /* ===================== 一鍵修復畫面 =====================
    整頁被放大時，紅色按鈕會自動出現在「看得到的範圍」裡，大小不受放大影響。
