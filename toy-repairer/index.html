@@ -3373,6 +3373,10 @@ img.decorSwatch.sw-awning,img.decorSwatch.sw-flags{object-fit:contain}
 #frame.decor-awning .shopHang{top:calc(var(--apT,8px) + var(--su,.5px)*12 + (var(--apR,85%) - var(--apL,15%) + var(--su,.5px)*24)*.2008)}
 #frame.decor-awning .shopHang::before,#frame.decor-awning .shopHang::after{opacity:1}
 #townToast.show{pointer-events:auto;cursor:pointer}
+
+/* 跳關只列已完成的天數 */
+#jumpHint{margin:8px 2px 2px;font-size:14px;line-height:1.5;color:var(--ink2)}#jumpHint:empty{display:none}
+#jumpStages[hidden],#jumpStageLabel[hidden]{display:none}
 </style>
 <div id="backdrop" aria-hidden="true"></div>
 <div id="frame">
@@ -3523,9 +3527,10 @@ img.decorSwatch.sw-awning,img.decorSwatch.sw-flags{object-fit:contain}
   <button type="button" class="iconBtn" id="soundBtn" aria-label="音效開關">♪</button>
  </div>
  <div id="jumpMenu" role="dialog" aria-label="跳關選單">
-  <div class="jm-head"><span class="jm-title">跳到哪一天</span>
+  <div class="jm-head"><span class="jm-title">回到哪一天</span>
    <button type="button" id="jumpClose" aria-label="關閉跳關選單">✕</button></div>
   <div id="jumpDays" role="group" aria-label="選天數"></div>
+  <p id="jumpHint"></p>
   <div id="jumpStageLabel"></div>
   <div id="jumpStages" role="group" aria-label="選階段"></div>
   <div id="saveRow">
@@ -4756,7 +4761,7 @@ if(window.__ASSET_MAP){
 }
 </script>
 <script src="js/01-e9ef288a.js"></script>
-<script src="js/02-6b42dde8.js"></script>
+<script src="js/02-2bbc0881.js"></script>
 <script>
 /* 程式自檢：sprite 逐幀顯示高度誤差 + 風鈴部件連接距離 */
 (function(){
