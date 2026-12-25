@@ -3981,6 +3981,7 @@ function fillDiscovery1(){
 /* ================= 第二天：陳奶奶的收音機 ================= */
 function startDay2(){
  if(S.day!==1||S.transitioning)return;
+ if(previewStop(2))return;
  setClosing(false);
  S.day=2;S.phase="chime2";S.asked2={};S.clues=[];
  R2={triedKnob:false,shook:false,coverT:0,coverOpen:false,diagOk:false,flipped:false,
@@ -4407,6 +4408,7 @@ function deliver2(){
 /* ================= 第三天：阿哲的玩具車 ================= */
 function startDay3(){
  if(S.day!==2||S.transitioning)return;
+ if(previewStop(3))return;
  setClosing(false);
  S.day=3;S.phase="chime3";S.asked3={};S.clues=[];
  R3={triedSwitch:false,shellT:0,shellOpen:false,diagOk:false,
@@ -4962,6 +4964,7 @@ function deliver3(){
 /* ================= 第四天：老吳的工作燈 ================= */
 function startDay4(){
  if(S.day!==3||S.transitioning)return;
+ if(previewStop(4))return;
  setClosing(false);
  S.day=4;S.phase="chime4";S.asked4={};S.clues=[];
  R4={triedSwitch:false,shellT:0,shellOpen:false,diagOk:false,
@@ -9339,6 +9342,7 @@ function renderAskNew(day){
 }
 function startDayNew(day){
  if(S.transitioning)return;
+ if(previewStop(day))return;
  setClosing(false);
  S.day=day;S.phase="chime"+day;S[DAY_NEW[day].askKey]={};S.clues=[];
  if(day===5)R5={triedSwitch:false,shook:false,capOpen:false,diagOk:false,
@@ -11743,10 +11747,22 @@ window.__orderCheck=async function(onlyDay){
 };
 /* 選單兩段式：先選天數格狀按鈕（天數變多自動多欄縮格、一屏放完），
    再選階段四顆；目前天數標「現在」，開啟時預選目前天數 */
+/* 能回去重看的最後一天＝正式進度完成到哪天；全解鎖試看版（__JUMP_ALL）不限制 */
+function jumpCap(){return window.__JUMP_ALL?20:Math.min(20,syncShopProgress())}
+/* 預覽舊的一天睡覺後，下一天還沒玩過，就回到正式進度 */
+function previewStop(day){
+ if(!PREVIEW||day<=jumpCap())return false;
+ var sv=readSave();if(!sv||!applySave(sv))return false;
+ say("hero","重看到這裡。後面的日子還沒過，回到"+DAY_LABEL[S.day]+"早上，搖風鈴繼續開店吧。");
+ return true;
+}
 var jumpSelDay=null;
 function buildJumpMenu(){
- if(!jumpCfg(jumpSelDay))jumpSelDay=S.day;
- var n=JUMP_DAYS.length;
+ var cap=jumpCap(),list=JUMP_DAYS.filter(function(x){return x.day<=cap});
+ jumpSelDay=Math.max(1,Math.min(jumpSelDay||S.day,cap||1));
+ var n=list.length;
+ $("#jumpHint").textContent=cap>=20?"":cap?"完成一天，就多一天可以回來重看。":"修完第一天，就能從這裡回來重看。";
+ $("#jumpStageLabel").hidden=$("#jumpStages").hidden=!cap;
  /* 欄數與字級依實際畫面寬程式計算：格寬至少 64px 才放得下
     「第十六天」四個字，窄手機自動少一欄（360 寬四欄、320 寬四欄），
     字級再依格寬縮，標籤永遠不跑出格子、不跑出手機。 */
@@ -11760,7 +11776,7 @@ function buildJumpMenu(){
  menu.style.setProperty("--jmFsS",Math.min(11,Math.max(9.5,jmFs*.78)).toFixed(1)+"px");
  var days=$("#jumpDays");days.innerHTML="";
  days.style.setProperty("--jmCols",cols);
- JUMP_DAYS.forEach(function(cfg){
+ list.forEach(function(cfg){
   var b=document.createElement("button");
   b.type="button";
   b.className="jm-dayBtn"+(cfg.day===jumpSelDay?" sel":"")+(cfg.day===S.day?" cur":"");
@@ -11916,6 +11932,7 @@ function writeSave(o){
 function setPreview(on){PREVIEW=on;frame.classList.toggle("preview",on)}
 function enterPreview(){if(!PREVIEW){saveGame();setPreview(true)}}
 function jumpFromMenu(day,stage){
+ if(day>jumpCap())return;
  var sv=readSave();
  /* 選到正式進度那天的開店，就是回到正式進度 */
  if(stage==="start"&&sv&&sv.day===day){closeJumpMenu();applySave(sv);return}
