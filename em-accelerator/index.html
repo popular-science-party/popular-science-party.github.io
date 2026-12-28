@@ -307,6 +307,38 @@ td.what .warn{color:var(--bad);font-weight:700;font-size:calc(12px*var(--fs))}
 #sizeBtn b{font-size:20px;line-height:1}
 .fixbtn{position:fixed;left:0;top:0;z-index:50;transform-origin:0 0;width:280px;min-height:60px;padding:8px 14px;border:3px solid #fff;border-radius:18px;background:var(--bad);color:#fff;font-size:18px;font-weight:800;line-height:1.3;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .fixbtn small{display:block;font-size:13px;font-weight:600}
+/* 排行榜：關卡卡片正下方，可收合（收起來時就是一顆按鈕） */
+.lb{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + var(--lvlh,118px) + 8px);z-index:5;border-radius:16px;font-size:calc(14px*var(--fs));max-width:calc(100% - 24px)}
+.lb[open]{width:min(calc(236px*var(--fs)),calc(100% - 24px));max-height:calc(100% - var(--lvlh,118px) - 108px);overflow:auto;overscroll-behavior:contain}
+.lb summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px 4px 12px;cursor:pointer;font-weight:800;-webkit-user-select:none;user-select:none;border-radius:16px}
+.lb summary::-webkit-details-marker{display:none}
+.lb summary:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.lb summary svg{width:18px;height:18px;flex:none}
+.lb summary .chev{transition:transform .2s}
+.lb:not([open]) summary .chev{transform:rotate(-90deg)}
+@media (prefers-reduced-motion:reduce){.lb summary .chev{transition:none}}
+.lb summary small{font-weight:700;color:var(--cu);font-size:calc(13px*var(--fs))}
+.lb .in{padding:0 10px 10px}
+.lb ol{list-style:none;margin:0;padding:0}
+.lb li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px;align-items:baseline;padding:2px 6px;border-radius:8px;font-variant-numeric:tabular-nums}
+.lb li>b{text-align:center;color:var(--muted)}
+.lb li span{overflow-wrap:anywhere}
+.lb li i{font-style:normal;font-weight:800;white-space:nowrap}
+.lb li.me{background:var(--cu-soft);font-weight:800}
+.lb li.gap{border-top:1px dashed var(--muted);border-radius:0 0 8px 8px;margin-top:4px;padding-top:4px}
+.lb p{margin:6px 6px 0;font-size:calc(13px*var(--fs));color:var(--ink)}
+.lb p.err{color:var(--bad)}
+.lb .btn{width:100%;margin-top:8px}
+.lb button:disabled{opacity:.5;cursor:not-allowed}
+.lb .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.lb .names button{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:700;padding:4px 2px}
+.lb .names button[aria-pressed="true"]{background:var(--cu-soft);border-color:var(--cu)}
+@media (min-width:641px) and (min-height:501px){body.lbon.sb .hint{top:calc(max(12px,env(safe-area-inset-top)) + var(--lvlh,118px) + 60px)}}
+@media (max-width:640px){.lb{background:rgba(255,255,255,.8)}.lb[open]{background:rgba(251,251,250,.96)}}
+@media (orientation:landscape) and (max-height:500px){
+  .lb{left:var(--el);top:calc(var(--et) + var(--lvlh,60px) + 6px)}
+  .lb[open]{background:rgba(251,251,250,.96);max-height:calc(100% - var(--et) - var(--lvlh,60px) - var(--eb) - 56px)}
+}
 </style>
 </head>
 <body>
@@ -324,6 +356,11 @@ td.what .warn{color:var(--bad);font-weight:700;font-size:calc(12px*var(--fs))}
       <span class="wallet" id="wallet" title="金星（過關）與藍星（探究）"></span>
     </div>
   </section>
+
+  <details class="lb glass" id="lb" hidden>
+    <summary><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>排行榜 <small id="lbMe"></small></summary>
+    <div class="in"><div id="lbList"></div><div id="lbJoin"></div></div>
+  </details>
 
   <section class="board glass" aria-label="測速板">
     <div class="t">測速門</div>
@@ -6825,7 +6862,7 @@ function fire(pred) {
   const ctx = predictCtx(), prevAll = prevRec();
   if (LEVEL.id === 'sb' && !LVL.goalBase) { sbHint('終點放不下（撞到東西或超出桌面）。刪掉幾段或換個方向，讓終點有位置'); return; }
   if (LEVEL.id === 'sb') { $('pcard').hidden = true; }
-  closePop(); $('clip').hidden = true;
+  closePop(); $('clip').hidden = true; LB.close();
   audio(); resetRun();
   const r = EM.simulateTrack(LVL, specs(), { trace: true });
   const cost = costNow();
@@ -6961,7 +6998,7 @@ function win() {
   if (geo.flag && !LVL.tower && !LVL.zone) { const v = new THREE.Vector3(); geo.flag.getWorldPosition(v); gw = { x: v.x, z: v.z }; }
   burst(gw ? gw.x : 0, geo.platTop + 6, gw ? gw.z : 0);
   [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.1, i * 0.09));
-  if (LEVEL.stars) { best[LEVEL.id] = Math.max(best[LEVEL.id] || 0, last.stars); saveProgress(); LB.submit(LEVEL.id, last.stars, last.cost); }
+  if (LEVEL.stars) { best[LEVEL.id] = Math.max(best[LEVEL.id] || 0, last.stars); saveProgress(); LB.submit(); }
   endRun();
 }
 function endRun() {
@@ -7082,6 +7119,7 @@ function loadLevel(id, keepSel) {
   if (anim) return;
   if (LEVEL && LEVEL.id !== 'sb') designs[LEVEL.id] = D;
   if (id === 'sb') { SB2.size = LV.GRID_SIZES[Math.min(PG.owned.expand, 3)]; G = { ...LV.GRID, ...SB2.size }; }
+  if (id === 'sb' && !keepSel) LB.close();      // 沙盒左邊有零件工具，先收起來
   LEVEL = id === 'sb' ? LV.sandboxLevel2(SB2) : LV.LEVELS.find(l => l.id === id);
   setDesk(id === 'sb');
   applySkin();
@@ -7860,14 +7898,118 @@ $('acctBody').addEventListener('change', e => {
 afterSave = () => { cloudTouch(); classTouch(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (SAVE.dirty) flushSave(true); if (SUM && !SUM.sent) flushSum(true); } });
 addEventListener('online', () => { flushSave(); flushSum(); });
-/* ---- 歷史排行榜接口（尚未開放）：config.js 設 leaderboard: true 才會送；後台回覆 off 就不再送 ---- */
+/* ---- 排行榜：config.js 設 leaderboard: true 才有；後台回覆 off（還沒更新 Code.gs）就整塊不顯示 ----
+   玩家自己挑了代號才會上榜。只送隨機編號、代號和各關星數，不送班級、座號、續玩碼。
+   PG.lb＝{ id, name, sent }，跟著續玩碼走，換裝置還是同一位；按「換人玩」就會重新開始。 */
 const LB = {
-  off: false,
-  submit(level, stars, cost) {
-    if (this.off || !UPLOAD_URL || !(window.PSP && window.PSP.leaderboard) || !stars) return;
-    api({ op: 'lb', tool: TOOL_ID, level, stars, cost, code: SAVE.code }).then(r => { if (r && r.code === 'off') this.off = true; }).catch(() => {});
+  on: !!UPLOAD_URL && window.PSP.leaderboard === true, data: null, err: '', busy: false, again: false, timer: 0, retry: 0,
+  pick: null,                    // 正在挑代號：{ names, sel, err, busy }
+  lv: () => JSON.stringify(emSummary().lv),
+  close() { $('lb').open = false; },
+  /* 過關時呼叫；星數有變才送，沒送成功會自動再試 */
+  async submit() {
+    clearTimeout(this.retry);
+    const me = PG.lb, lv = this.lv();
+    if (!this.on || RESETTING || !me || !me.name || me.sent === lv || lv === '{}') return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    let r = null;
+    try { r = await api({ op: 'lb', tool: TOOL_ID, act: 'set', id: me.id, name: me.name, lv: JSON.parse(lv) }); } catch (e) { /* 網路不通，下面會再試 */ }
+    this.busy = false;
+    if (RESETTING) return;
+    if (r && r.ok) { me.sent = lv; if (r.me) me.name = r.me.name; saveJSON(STORE.prog, PG); this.show(r); }
+    else if (r && r.code === 'off') return this.hide();
+    else if (r && r.code === 'name') {             // 代號被別人用了 → 請他重挑
+      PG.lb = null; saveProgress();
+      if (this.pick) { this.pick.busy = false; this.pick.err = r.error; this.renderJoin(); } else this.startPick(r.error);
+      return;
+    } else {
+      this.retry = setTimeout(() => this.submit(), 30000);
+      if (this.pick) { PG.lb = null; clearTimeout(this.retry); this.pick.busy = false; this.pick.err = (r && r.error) || '網路好像不通，請再按一次。'; this.renderJoin(); }
+    }
+    if (this.again) { this.again = false; this.submit(); }
+  },
+  /* 展開而且看得到頁面時，每 15 秒更新一次 */
+  async load() {
+    clearTimeout(this.timer);
+    if (!this.on || RESETTING) return;
+    try {
+      const r = await api({ op: 'lb', tool: TOOL_ID, act: 'top', id: PG.lb ? PG.lb.id : '' });
+      if (r && r.code === 'off') return this.hide();
+      if (r && r.ok) this.show(r); else this.fail((r && r.error) || '讀取失敗');
+    } catch (e) { this.fail('網路好像不通，等一下會自動再試。'); }
+    this.wait();
+  },
+  wait() {
+    clearTimeout(this.timer);
+    if (this.on && $('lb').open && document.visibilityState === 'visible') this.timer = setTimeout(() => this.load(), 15000);
+  },
+  hide() { this.on = false; clearTimeout(this.timer); clearTimeout(this.retry); $('lb').hidden = true; document.body.classList.remove('lbon'); },
+  show(r) { this.data = r; this.err = ''; this.render(); },
+  fail(msg) { this.err = msg; this.render(); },
+  render() {
+    $('lb').hidden = false; document.body.classList.add('lbon');
+    const d = this.data, me = d && d.me;
+    $('lbMe').textContent = me ? '你第 ' + me.rank + ' 名' : '';
+    const row = (x, c) => `<li class="${c}"><b>${x.rank}</b><span>${esc(x.name)}${c ? '（你）' : ''}</span><i aria-label="${x.stars} 顆星">${x.stars} ★</i></li>`;
+    $('lbList').innerHTML = (d ? d.top.length
+        ? `<ol>${d.top.map(x => row(x, me && x.rank === me.rank ? 'me' : '')).join('')}${me && me.rank > d.top.length ? row(me, 'me gap') : ''}</ol>`
+        : '<p>還沒有人上榜，來當第一個吧！</p>' : '') + (this.err ? `<p class="err">${esc(this.err)}</p>` : '');
+    if (!this.pick) this.renderJoin();
+  },
+  /* ---- 挑代號 ---- */
+  renderJoin() {
+    const k = this.pick, box = $('lbJoin');
+    $('lbList').hidden = !!k;          // 挑代號時先藏榜單，小螢幕不用捲動
+    let h = '';
+    if (k) {
+      h = `<p>挑一個代號。大家會看到你的<b>代號和星星數</b>，不會看到班級、座號。</p>
+        <div class="names">${k.names.map(n => `<button type="button" data-n="${esc(n)}" aria-pressed="${k.sel === n}" ${k.busy ? 'disabled' : ''}>${esc(n)}</button>`).join('')}</div>
+        ${k.err ? `<p class="err" role="alert">${esc(k.err)}</p>` : ''}
+        <button class="btn small primary" type="button" data-l="ok" ${k.sel && !k.busy ? '' : 'disabled'}>${k.busy ? '請稍等…' : '用這個代號上榜'}</button>
+        <button class="btn small" type="button" data-l="more" ${k.busy ? 'disabled' : ''}>換一批</button>
+        <button class="btn small" type="button" data-l="no" ${k.busy ? 'disabled' : ''}>先不要</button>`;
+    } else if (PG.lb && PG.lb.name) h = '';
+    else if (this.lv() === '{}') h = '<p>過關拿到星星，就能挑代號上榜。</p>';
+    else h = '<button class="btn small primary" type="button" data-l="pick">挑代號上榜</button>';
+    const f = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+    box.innerHTML = h;
+    if (f) { const el = [...box.querySelectorAll('button:not(:disabled)')].find(b => f.n ? b.dataset.n === f.n : b.dataset.l === f.l) || box.querySelector('button:not(:disabled)'); if (el) el.focus({ preventScroll: true }); }
+  },
+  async startPick(err) {
+    const k = this.pick = { id: (this.pick && this.pick.id) || newId(), names: (this.pick && this.pick.names) || [], sel: '', err: err || '', busy: true };
+    this.renderJoin();
+    let r = null;
+    try { r = await api({ op: 'lb', tool: TOOL_ID, act: 'names' }); } catch (e) { /* 下面顯示 */ }
+    if (this.pick !== k) return;
+    k.busy = false;
+    if (r && r.ok) k.names = r.names; else k.err = '拿不到代號，請按「換一批」再試一次。';
+    this.renderJoin();
+  },
+  async join() {
+    const k = this.pick; if (!k || !k.sel || k.busy) return;
+    k.busy = true; k.err = ''; this.renderJoin();
+    PG.lb = { id: k.id, name: k.sel, sent: '' };        // 送成功才存起來；重按時編號不變，不會重複上榜
+    await this.submit();
+    if (PG.lb && PG.lb.sent) { this.pick = null; saveProgress(); this.renderJoin(); }
   }
 };
+$('lb').addEventListener('toggle', () => { if ($('lb').open) { closePop(); if (LB.data) LB.render(); LB.load(); } else LB.wait(); });
+$('lbJoin').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.l;
+  if (b.dataset.n) { LB.pick.sel = b.dataset.n; LB.renderJoin(); }
+  else if (a === 'pick' || a === 'more') LB.startPick();
+  else if (a === 'no') { LB.pick = null; LB.renderJoin(); }
+  else if (a === 'ok') LB.join();
+});
+if (LB.on) {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('lb').open) LB.load(); else LB.wait(); });
+  addEventListener('online', () => LB.submit());
+  // 電腦、平板先展開（展開會觸發 toggle 去讀資料），手機先收成按鈕（只讀一次，用來顯示自己的名次）
+  if (matchMedia('(max-width:640px), (orientation:landscape) and (max-height:500px)').matches) LB.load(); else $('lb').open = true;
+  LB.submit();
+}
 renderAcctBtn();
 if (UPLOAD_URL) {
   if (SAVE.dirty) flushSave(); if (SUM && !SUM.sent) flushSum();

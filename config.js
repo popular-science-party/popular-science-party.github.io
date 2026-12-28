@@ -4,5 +4,6 @@
  * 兩個都還沒設定時請留空 ''：教具照常可以自己練習，只是不能開課收資料。 */
 window.PSP = {
   uploadUrl: 'https://script.google.com/macros/s/AKfycbzx88H23whwBBk8NO8fxvpxlUoac8WcRBjQWkFg9V2N4Otkujin6i8obHWKGQ0hr6BI/exec',
-  googleClientId: '683555860985-2pl1hv4q462upsiibr26g6a6j6q7r2db.apps.googleusercontent.com'
+  googleClientId: '683555860985-2pl1hv4q462upsiibr26g6a6j6q7r2db.apps.googleusercontent.com',
+  leaderboard: true   // 電磁加速器排行榜；改成 false 就整塊不顯示、也不送成績
 };
