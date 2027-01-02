@@ -40,8 +40,8 @@
       href: 'guppy/',
       title: '孔雀魚育種師',
       desc: '挑魚配種，養出自己的品種。先照顧好一缸孔雀魚：餵魚、換水、種水草，用相機發現牠們求偶、生小魚、躲進水草；再一代一代挑選、取名，放上線上圖譜給大家看。',
-      level: '國小', topic: '生物', tags: ['3D 遊戲', '續玩碼'],
-      art: 'fish', upload: false
+      level: '國小', topic: '生物', tags: ['3D 遊戲', '可開課收資料', '續玩碼'],
+      art: 'fish', upload: true
     }
   ];
   PSP.tool = id => PSP.TOOLS.find(t => t.id === id) || null;

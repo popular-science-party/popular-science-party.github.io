@@ -216,7 +216,15 @@
     if (tank.view.on) closeCam(); closeRoom(); const n = Object.keys(s.cards).length, born = s.born, lost = Object.values(s.lost).reduce((a, b) => a + b, 0); speed = 0; draw(); sfx('bell');
     $('et').textContent = n === CARDN ? `${n} 種都發現了` : `發現了 ${n} 種`;
     $('ep').textContent = !born ? '這次沒有小魚出生。' : s.lost.eaten > lost / 2 && lost > 2 ? '少掉的小魚，大多是被母魚吃掉的。再養一次，試試看怎麼保護牠們。' : s.lost.crowd > lost / 2 && lost > 2 ? '少掉的小魚，大多是因為魚缸太擠。再養一次，想想看這一缸養幾隻比較好。' : s.lost.ill > lost / 2 && lost > 2 ? '少掉的小魚，大多是長了白點死的。再養一次，看看長白點以前，水溫有什麼變化。' : lost > born / 3 ? '有些小魚沒有活下來。再養一次，看看水和飼料。' : '大多數的小魚都長大了。再養一次，改一樣東西，看看會怎麼樣。';
-    $('esum').innerHTML = `<div class="inset">生了<b>${born} 隻</b></div><div class="inset">被吃掉<b>${s.lost.eaten} 隻</b></div><div class="inset">${s.sold + s.given ? `賣掉或送養 ${s.sold + s.given} 隻，還有` : '現在有'}<b>${s.fry.length} 隻</b></div>`; open('end');
+    $('esum').innerHTML = `<div class="inset">生了<b>${born} 隻</b></div><div class="inset">被吃掉<b>${s.lost.eaten} 隻</b></div><div class="inset">${s.sold + s.given ? `賣掉或送養 ${s.sold + s.given} 隻，還有` : '現在有'}<b>${s.fry.length} 隻</b></div>`;
+    if (!counted) { counted = true; if (klass) klass.touch(SCORE.read(s), true); } drawScore(); open('end');
+  }
+  // 結算的分數。counted：這一輪算過了，再打開結算不會重複算
+  let counted = false; const DAYBAD = ['水太髒', '魚很餓', '太擠'];
+  function drawScore() {
+    if (!s || !s.env) return; const r = SCORE.read(s), p = SCORE.calc(r), M = SCORE.MAX, why = r.bad.map((n, i) => n ? `${DAYBAD[i]} ${n} 天` : '').filter(Boolean).join('、'), top = klass && klass.ready && klass.me.best ? SCORE.calc(klass.me.best).total : 0;
+    const st = !klass || !klass.on ? '' : !klass.ready ? ['還沒填班級和座號，成績沒有送出。', 1] : { busy: ['成績送出中…'], wait: ['成績送出中…'], ok: [`最高 ${top} 分，已經送給老師。`], err: [klass.err, 1] }[klass.state];
+    html($('escore'), `<p class="tot">這次<b>${p.total}</b>分</p><ul><li><span>觀察發現：${r.cards.length} 種（${SCORE.GOAL} 種就滿分）</span><b>${p.a} / ${M[0]}</b></li><li><span>照顧環境：${r.good} 天合適</span><b>${p.b} / ${M[1]}</b></li></ul>${why ? `<p class="sline">不合適的日子：${why}</p>` : ''}${st ? `<p class="sline${st[1] ? ' bad' : ''}" role="status">${st[0]}</p>` : ''}`);
   }
   $('end').addEventListener('close', () => { const v = $('end').returnValue; $('end').returnValue = ''; if (v === 'book') { openBook(); $('dex').addEventListener('close', () => { if (s.day >= RULES.DAYS) open('end'); }, { once: true }); } else if (v === 'home') goHome(); else if (mode === 'class') begin(false); });
 
@@ -225,7 +233,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('form[method=dialog] button'); if (b) { e.preventDefault(); b.closest('dialog').close(b.value); } });
   document.addEventListener('click', e => {
     const q = (a) => { const b = e.target.closest(`[data-${a}]`); return b && b.dataset[a]; }; let v;
-    if ((v = q('do'))) v === 'mute' ? hush(!snd.off) : v === 'cam' ? openCam() : v === 'diary' ? diaryOf() : v === 'outroom' ? closeRoom() : v === 'sky' ? openSky() : v === 'data' ? spread(!wide) : v === 'more' ? (more = !more, draw()) : v === 'camfold' ? (camMore = !camMore, drawCam(), Object.assign(tank.view, layoutCam())) : v === 'breed' ? (closeOp(), shop.breed()) : openBook();
+    if ((v = q('do'))) v === 'mute' ? hush(!snd.off) : v === 'tune' ? (closeOp(), shop.tunes()) : v === 'cam' ? openCam() : v === 'diary' ? diaryOf() : v === 'outroom' ? closeRoom() : v === 'sky' ? openSky() : v === 'data' ? spread(!wide) : v === 'more' ? (more = !more, draw()) : v === 'camfold' ? (camMore = !camMore, drawCam(), Object.assign(tank.view, layoutCam())) : v === 'breed' ? (closeOp(), shop.breed()) : openBook();
     else if ((v = q('pick'))) select(v);
     else if ((v = q('tool'))) tool(v);
     else if ((v = q('tab'))) { const again = slim.matches && tab === v && !op && !wide && (v !== 'fish' || more); wide = false; if (op) closeOp(); if (again) rest(); else { tab = v; more = v === 'fish'; draw(); } }
@@ -233,9 +241,10 @@
     else if ((v = q('speed')) !== null && v !== undefined) { if (!s.long && s.day >= RULES.DAYS) return finish(); speed = +v; drawTime(); }
   });
   // 聲音：瀏覽器規定按過畫面才能出聲；每顆按鈕沒有自己的聲音時，就「喀」一下
-  function hush(v) { snd.mute(v); try { v ? localStorage.setItem('guppy-mute', '1') : localStorage.removeItem('guppy-mute'); } catch (e) { /* 不能存就只記到關掉網頁 */ } mutes(); }
+  function hush(v) { snd.mute(v); music.sync(); try { v ? localStorage.setItem('guppy-mute', '1') : localStorage.removeItem('guppy-mute'); } catch (e) { /* 不能存就只記到關掉網頁 */ } mutes(); }
   function mutes() { const t = snd.off ? '打開聲音' : '關掉聲音'; document.querySelectorAll('[data-do=mute]').forEach(b => { b.setAttribute('aria-label', t); b.title = t; b.classList.toggle('no', snd.off); b.querySelector('use').setAttribute('href', snd.off ? '#n-mute' : '#n-sound'); const w = b.querySelector('span'); if (w) w.textContent = snd.off ? '聲音關著' : '聲音開著'; }); }
-  for (const e of ['pointerup', 'keydown', 'click']) document.addEventListener(e, () => snd.wake(), true);
+  const music = MUSIC.player({ snd, files: window.TUNES, own: k => s && s.own[k], saved: () => localStorage.getItem('guppy-tune'), save: v => { try { localStorage.setItem('guppy-tune', v); } catch (e) { /* 不能存就只記到關掉網頁 */ } } });
+  for (const e of ['pointerup', 'keydown', 'click']) document.addEventListener(e, () => { snd.wake(); music.poke(); }, true);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const n = snd.count; setTimeout(() => { if (snd.count === n) sfx('tick'); }); }, true);
   addEventListener('keydown', e => { if (/^m$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.target.closest?.('input,textarea')) hush(!snd.off); });
   mutes(); snd.warm();
@@ -286,7 +295,7 @@
     if (doneT > 0 && !held() && (doneT -= real) <= 0) finish();
     const f = tank.adults[pick] || isKid(pick) && tank.kid(pick); $('mark').hidden = !f || !!op || tank.view.on;
     if (f) { const p = tank.project(f.pos); $('mark').style.left = p.x + 'px'; $('mark').style.top = p.y + 'px'; $('mark').firstElementChild.textContent = name(pick); }
-    if ((uiT += real) > .3) { uiT = 0; if (tank.view.on) drawCam(); else { drawFish(); drawData(); drawTools(); } }
+    if ((uiT += real) > .3) { uiT = 0; if (klass && mode === 'class' && s.env && klass.touch(SCORE.read(s)) && $('end').open) drawScore(); /* 養完以後也看：最後一刻拍到的發現卡也要算 */ if (tank.view.on) drawCam(); else { drawFish(); drawData(); drawTools(); } }
   }
   const loop = t => { const d = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; heart(); tick(d); requestAnimationFrame(loop); };
   // 量出介面中間留給魚缸的空位，鏡頭和提醒都跟著它
@@ -298,12 +307,12 @@
   new ResizeObserver(() => requestAnimationFrame(room)).observe($('view')); new ResizeObserver(() => requestAnimationFrame(layout)).observe($('probe')); addEventListener('keydown', e => { if (e.key === 'Escape' && !held() && !tank.view.on) { if (slim.matches && !op && (wide || more || tab !== 'fish')) rest(); else if (wide) spread(false); } });
   // 開一缸：新的，或讀回來的存檔 sv
   function play(long, sv) {
-    mode = long ? 'long' : 'class'; daySec = long ? LONG.daySec : DAYSEC; game = RULES.create({ long, state: sv && sv.s }); s = game.s; photos = {}; queue = []; coined.clear(); newsT = 0; grewAt = -9; illAt = -9; shop.reset(); pick = Object.keys(s.adults)[0]; tab = 'fish'; speed = 1; op = null; wide = more = false; doneT = 0; deadAt = -9; notes = []; jamWas = game.jammed();
+    mode = long ? 'long' : 'class'; daySec = long ? LONG.daySec : DAYSEC; game = RULES.create({ long, state: sv && sv.s }); s = game.s; photos = {}; queue = []; coined.clear(); newsT = 0; grewAt = -9; illAt = -9; shop.reset(); pick = Object.keys(s.adults)[0]; tab = 'fish'; speed = 1; op = null; wide = more = false; doneT = 0; counted = false; deadAt = -9; notes = []; jamWas = game.jammed();
     if (sv) { const pics = get('guppy-photos') || {}; for (const k in s.cards) photos[k] = { photo: pics[k] || '', info: (sv.seen[k] || {}).info || { mom: 'hua', before: '?', after: '?' }, day: s.cards[k].day }; }
-    sfx('bell'); scene('game'); layout(); $('op').hidden = true; $('leave').hidden = !long; tank.start(s); draw(); alive = now(); cloudNext = alive + 12e4 * (.7 + Math.random() * .6);
+    sfx('bell'); scene('game'); music.start(); layout(); $('op').hidden = true; $('leave').hidden = !long; tank.start(s); draw(); alive = now(); cloudNext = alive + 12e4 * (.7 + Math.random() * .6);
     if (long) addEventListener('beforeunload', warn); else removeEventListener('beforeunload', warn);
   }
-  function begin(long) { play(long); $('hlen').textContent = long ? can ? '離開以後，牠們的時間還會走。' : '' : '你要照顧牠們 60 天。'; $('hsave').hidden = !long || !can; if (long) keep(); open('hello'); }
+  function begin(long) { play(long); $('hlen').textContent = long ? can ? '離開以後，牠們的時間還會走。' : '' : '你要照顧牠們 60 天。'; $('hsave').hidden = !long || !can; $('hscore').hidden = long; if (long) keep(); open('hello'); }
 
   /* ---------- 長期飼養：存檔、續玩碼、離開和回來 ---------- */
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -316,6 +325,26 @@
   const box = { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, remote = SITE && SAVE.makeRemote(URL0);
   const cloud = remote || SAVE.makeCloud(box, { now: device });
   const atlas = remote ? p => remote({ ...p, op: 'atlas', act: p.op }) : ATLAS.makeAtlas(box, { demo: window.ATLASDEMO });
+  // 課堂碼：只有網站版、設定好收資料的網址才有
+  const klass = remote && URL0 && can ? KLASS.make({ remote, get, put, changed: () => { drawKin(); if ($('end').open) drawScore(); } }) : null;
+  function drawKin() {
+    if (!klass) return; const k = klass.me, ok = klass.ready; $('kin').hidden = !k && !klass.said; $('kset').hidden = !k; document.querySelector('[data-mode=class] span').textContent = k ? '大約 6 分鐘養完，最高的一次會送給老師。' : '大約 6 分鐘養完，不會存檔。';
+    if (!k) { $('kwho').textContent = klass.said; $('kinfo').textContent = ''; return; }
+    $('kwho').textContent = ok ? `${k.cls} 班，第 ${k.grp} 組，${k.seat} 號` : '還沒填班級和座號'; $('kset').textContent = ok ? '更改' : '填資料';
+    $('kinfo').textContent = `課堂 ${k.pin}` + (k.best ? `，最高 ${SCORE.calc(k.best).total} 分${klass.state === 'ok' ? '，已送出' : klass.state === 'err' ? '，還沒送出' : ''}` : '');
+  }
+  function fillKlass() {
+    const k = klass.me, i = klass.info, f = $('kform').elements; if (!k) return; $('jh').textContent = klass.ready ? '更改班級和座號' : '加入課堂'; $('jp').textContent = `課堂 ${k.pin}` + (i && (i.label || i.teacher) ? `：${[i.label, i.teacher].filter(Boolean).join('，')}` : '');
+    for (const n of ['cls', 'grp', 'seat']) { f[n].value = k[n] || ''; f[n].removeAttribute('aria-invalid'); } $('kerr').textContent = ''; $('kswap').hidden = !klass.ready; open('klass'); f.cls.focus();
+  }
+  $('kset').onclick = fillKlass;
+  $('kform').onsubmit = e => {
+    e.preventDefault(); const f = $('kform').elements, w = klass.who({ cls: f.cls.value, grp: f.grp.value, seat: f.seat.value }); for (const n of ['cls', 'grp', 'seat']) f[n].toggleAttribute('aria-invalid', false);
+    if (w) { $('kerr').textContent = w[1]; f[w[0]].setAttribute('aria-invalid', 'true'); return f[w[0]].focus(); } $('klass').close(); document.querySelector('[data-mode=class]').focus();
+  };
+  $('kswap').onclick = () => { klass.swap(); fillKlass(); }; $('kout').onclick = () => { klass.leave(); $('klass').close(); };
+  // 用課堂碼加入；回傳錯誤的說明，成功就回傳空字串
+  async function joinClass(pin) { try { const r = await klass.join(pin); if (!r.ok) return r; } catch (e) { return { error: '網路好像不通，請再試一次。' }; } return null; }
   const mine = () => { const d = get('guppy-long'); return d && SAVE.unpack(d.save); };
   const packed = t => SAVE.pack(s, Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, { day: p.day, info: p.info }])), t);
   function keep() { if (mode !== 'long') return false; keptT = now(); return put('guppy-long', { save: packed(keptT) }) && put('guppy-code', meta); }        // 存在這台裝置
@@ -331,7 +360,7 @@
   }
   const warn = e => { if (mode === 'long') { keep(); e.preventDefault(); } };     // 直接關掉網頁時，瀏覽器會問一次（平板和手機不一定會出現）
   addEventListener('pagehide', () => { if (playing()) keep(); });        // 已經按了離開，就不要再改存檔的時間
-  document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'long' && playing()) { keep(); send(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'long' && playing()) { keep(); send(); } if (document.hidden && klass) klass.flush(); });
   // 每一格檢查：隔太久沒動（切到別的分頁、電腦睡著）就當作離開過；每 10 秒存這台裝置，大約每 5 分鐘存雲端
   function heart() {
     if (mode !== 'long' || !playing()) return; const t = now(), gap = t - alive; alive = t;
@@ -363,21 +392,21 @@
   async function leave() {
     if (op) closeOp();
     if (!can) { $('byh').textContent = '這個畫面不能存檔'; $('byb').innerHTML = `<p>關掉網頁以後，這一缸就不見了。</p><p>${HOWSAVE}</p>`; $('byout').hidden = $('byback').hidden = false; scene('bye'); return $('byh').focus(); }
-    keep(); $('byh').textContent = '存檔中…'; $('byb').innerHTML = '<p class="lead">先不要關掉網頁。</p>'; $('byout').hidden = $('byback').hidden = true; $('door').classList.add('turning'); sfx('hatch'); scene('bye'); $('byh').focus();
+    music.stop(); keep(); $('byh').textContent = '存檔中…'; $('byb').innerHTML = '<p class="lead">先不要關掉網頁。</p>'; $('byout').hidden = $('byback').hidden = true; $('door').classList.add('turning'); sfx('hatch'); scene('bye'); $('byh').focus();
     if (flying) await flying; const good = await send(); const t = now(); $('door').classList.remove('turning'); $('byout').hidden = $('byback').hidden = false;
     sfx(good ? 'bell' : 'warn'); $('byh').textContent = good ? '存好了，可以關掉網頁了' : '續玩碼還沒存好';
     $('byb').innerHTML = good ? `<div class="codebox inset"><span>你的續玩碼，請抄下來</span><b>${SAVE.show(meta.code)}</b></div><p>離開以後，魚缸的時間還會走：2 小時是 1 天，最多 ${LONG.max} 天。</p><p>請在 <b style="color:var(--gold)">${SAVE.until(t)}</b>前回來玩。超過 ${SAVE.KEEP} 天沒回來，存檔會被清除。</p>` : '<p>網路好像不通。這台裝置已經存好了，之後用這台裝置還能接著養。要換裝置的話，請再試一次。</p><button class="brassbtn" id="again" type="button">再試一次</button>';
     if (good) removeEventListener('beforeunload', warn); ($('again') || $('byh')).focus();
   }
   $('leave').onclick = leave; $('byb').onclick = e => { if (e.target.closest('#again')) leave(); };
-  $('byback').onclick = () => { scene('game'); addEventListener('beforeunload', warn); $('leave').focus(); };
+  $('byback').onclick = () => { scene('game'); music.start(); addEventListener('beforeunload', warn); $('leave').focus(); };
   $('byout').onclick = goHome;
   // 開場
   const busy = on => { $('home').querySelectorAll('button,input').forEach(b => { b.disabled = on; }); $('goon').textContent = on ? '讀取中…' : '繼續養'; };
   function goHome() {
-    mode = null; removeEventListener('beforeunload', warn); if (tank.view.on) closeCam(); $('toast').classList.add('off'); toastT = 0; notes = [];
+    mode = null; music.stop(); removeEventListener('beforeunload', warn); if (tank.view.on) closeCam(); $('toast').classList.add('off'); toastT = 0; notes = [];
     const d = mine(); $('mine').hidden = !d; if (d) { $('mday').textContent = `你的魚缸，第 ${Math.floor(d.s.day) + 1} 天`; $('minfo').textContent = `小魚 ${d.s.fry.length} 隻${meta.code ? '，續玩碼 ' + SAVE.show(meta.code) : ''}`; }
-    $('hh').textContent = d ? '歡迎回來，魚在等你。' : '你要怎麼養？'; document.querySelector('[data-mode=long] b').textContent = d ? '開新的長期魚缸' : '長期飼養'; if (!can) { document.querySelector('[data-mode=long] span').textContent = '這個畫面不能存檔，關掉就沒有了。'; $('codef').hidden = true; $('fine').textContent = HOWSAVE; } $('codein').value = ''; $('cerr').textContent = ''; $('codein').removeAttribute('aria-invalid'); busy(false); scene('home'); (d ? $('goon') : document.querySelector('[data-mode]')).focus();
+    $('hh').textContent = d ? '歡迎回來，魚在等你。' : '你要怎麼養？'; document.querySelector('[data-mode=long] b').textContent = d ? '開新的長期魚缸' : '長期飼養'; if (!can) { document.querySelector('[data-mode=long] span').textContent = '這個畫面不能存檔，關掉就沒有了。'; $('codef').hidden = true; $('fine').textContent = HOWSAVE; } if (klass) $('codel').textContent = '有課堂碼或續玩碼？輸入 6 碼。'; drawKin(); $('codein').value = ''; $('cerr').textContent = ''; $('codein').removeAttribute('aria-invalid'); busy(false); scene('home'); (d ? $('goon') : document.querySelector('[data-mode]')).focus();
   }
   const ask = (h, p, yes) => new Promise(f => { $('ah').textContent = h; $('ap').textContent = p; $('ay').textContent = yes; $('ask').returnValue = ''; $('ask').addEventListener('close', () => f($('ask').returnValue === 'yes'), { once: true }); open('ask'); });
   // 繼續養：先問雲端有沒有更新的進度（在別台裝置玩過），再算離開了多久
@@ -407,7 +436,9 @@
   $('codein').addEventListener('input', () => { $('cerr').textContent = ''; $('codein').removeAttribute('aria-invalid'); });
   $('codego').addEventListener('click', async e => {                  // 在輸入格按 Enter，瀏覽器也會按這顆按鈕
     e.preventDefault(); const code = SAVE.clean($('codein').value), bad = t => { busy(false); $('cerr').textContent = t; $('codein').setAttribute('aria-invalid', 'true'); $('codein').focus(); };
-    if (!SAVE.CODE.test(code)) return bad('續玩碼是 6 個英文字母或數字，沒有 0、1、I、L、O。');
+    // 6 個數字先當課堂碼；沒有這堂課，再當續玩碼找找看
+    if (klass && KLASS.PIN.test(code)) { busy(true); const r = await joinClass(code); if (!r) { goHome(); return klass.ready || fillKlass(); } if (r.code !== 'pin' || !SAVE.CODE.test(code)) return bad(r.error); }
+    if (!SAVE.CODE.test(code)) return bad(klass ? '課堂碼是 6 個數字；續玩碼是 6 個英文字母或數字，沒有 0、1、I、L、O。' : '續玩碼是 6 個英文字母或數字，沒有 0、1、I、L、O。');
     if (code === meta.code && mine()) return goOn();
     busy(true); let r; try { r = await cloud({ op: 'load', tool: 'guppy', code }); } catch (x) { return bad('網路好像不通，請再試一次。'); }
     const d = r.ok && SAVE.unpack(r.data); if (!d) return bad(r.ok ? '這份存檔壞了，沒辦法讀取。' : r.error); busy(false);
@@ -417,7 +448,9 @@
 
   try { await tank.load(); } catch (err) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:40% 0 auto;text-align:center;font-size:20px">魚的圖片沒有讀到，請重新整理頁面。</p>'); throw err; }
   game = RULES.create(); s = game.s; tank.start(s); shots = tank.portraits();
-  shop = makeShop({ sfx, ni, pol, ndl, tank, toast, ask, atlas: p => atlas(p), demo: !SITE, room: openRoom, get game() { return game; }, give: () => openOp('give'), changed() { if (mode === 'long') keep(); draw(); }, closed() { draw(); const b = document.querySelector(`[data-tool=${from}]`); if (b && b.offsetParent) b.focus({ preventScroll: true }); } }); shop.sea(shots.sea); $('portimg').src = shots.port; layout(); goHome();
+  shop = makeShop({ sfx, music, quiet: () => snd.off, loud: () => hush(false), ni, pol, ndl, tank, toast, ask, atlas: p => atlas(p), demo: !SITE, room: openRoom, get game() { return game; }, give: () => openOp('give'), changed() { if (mode === 'long') keep(); draw(); }, closed() { draw(); const b = document.querySelector(`[data-tool=${from}]`); if (b && b.offsetParent) b.focus({ preventScroll: true }); } }); shop.sea(shots.sea); $('portimg').src = shots.port; layout(); goHome();
+  // 老師的課堂連結（?pin=123456）；不是用連結進來的，就確認上次的課堂還在不在
+  if (klass) { const pin = new URLSearchParams(location.search).get('pin'); if (pin && KLASS.PIN.test(pin)) joinClass(pin).then(r => { if (body.dataset.view !== 'home') return; if (r) { $('codein').value = pin; $('cerr').textContent = r.error; } else if (!klass.ready) fillKlass(); else klass.flush(); }); else klass.check(); }
   addEventListener('resize', layout); phone.addEventListener('change', layout); slim.addEventListener('change', layout); requestAnimationFrame(loop);
-  if (!SITE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TEST = { snd, hush, tank, shop, rest, slim, openRoom, closeRoom, pick(id) { select(id); }, cloud, atlas, leave, card(k) { s.cards[k] = s.cards[k] || { day: 12 }; photos[k] = photos[k] || { photo: '', day: 12, info: { mom: 'hua', who: 'hua', whoName: '大花', n: 14, k: 'elodea', why: 'water', before: 24, after: 23 } }; showCard(k, true); }, pass(h) { skew += h * 36e5; put('guppy-skew', skew); }, get game() { return game; }, tick(sec) { for (let i = 0; i < sec * 20; i++) tick(.05); } };   // 檢查用：直接往前推幾秒
+  if (!SITE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TEST = { klass, music, end: finish, snd, hush, tank, shop, rest, slim, openRoom, closeRoom, pick(id) { select(id); }, cloud, atlas, leave, card(k) { s.cards[k] = s.cards[k] || { day: 12 }; photos[k] = photos[k] || { photo: '', day: 12, info: { mom: 'hua', who: 'hua', whoName: '大花', n: 14, k: 'elodea', why: 'water', before: 24, after: 23 } }; showCard(k, true); }, pass(h) { skew += h * 36e5; put('guppy-skew', skew); }, get game() { return game; }, tick(sec) { for (let i = 0; i < sec * 20; i++) tick(.05); } };   // 檢查用：直接往前推幾秒
 })();

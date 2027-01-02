@@ -90,8 +90,8 @@
       if (!url) throw new Error('offline');
       const body = JSON.stringify({ tool: 'guppy', ...p }), stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait);
       try {
-        const r = await go(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: stop.signal, keepalive: p.op === 'save' && new TextEncoder().encode(body).length < 60000 }), j = await r.json();
-        if (!j || typeof j.ok !== 'boolean' || j.ok && p.op !== 'atlas' && !Number.isFinite(j.now)) throw new Error('bad reply'); return j;
+        const r = await go(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: stop.signal, keepalive: (p.op === 'save' || p.op === 'up') && new TextEncoder().encode(body).length < 60000 }), j = await r.json();
+        if (!j || typeof j.ok !== 'boolean' || j.ok && (p.op === 'save' || p.op === 'load') && !Number.isFinite(j.now)) throw new Error('bad reply'); return j;
       } finally { clearTimeout(timer); }
     };
   }
