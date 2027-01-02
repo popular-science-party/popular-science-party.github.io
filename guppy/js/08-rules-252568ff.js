@@ -12,7 +12,7 @@
  */
 (function (root) {
   'use strict';
-  const B = typeof module !== 'undefined' && module.exports ? require('./breeds.js') : root.BREEDS, H = typeof module !== 'undefined' && module.exports ? require('./genes.js') : root.GENES;
+  const B = typeof module !== 'undefined' && module.exports ? require('./breeds.js') : root.BREEDS, H = typeof module !== 'undefined' && module.exports ? require('./genes.js') : root.GENES, M = typeof module !== 'undefined' && module.exports ? require('./music.js') : root.MUSIC;
   // 選育：SAME 小魚要多像（%）；RUNS 連續幾胎；MINE 可以留幾個自己的品種；FAR 家譜往上留幾代。用 test/check-breed.js 試算過
   const SAME = 60, RUNS = 2, MINE = 3, FAR = 5, FARMAX = 30;
   const DAYS = 60, LITRE = 7.9, ROOM = 22, FANCOOL = 3, TAP = 6, LOW = .8, MAXFRY = [30, 44], BIGGER = 2, MAXBIG2 = 12;      // BIGGER：大魚缸的水是原本的幾倍（40×22 公分、水深 18 公分）；MAXBIG2：大魚缸最多幾隻大魚；FANCOOL：風扇讓水比室溫低幾度；TAP：自來水的硬度（度，dH）；LOW：水最少剩幾成
@@ -67,7 +67,9 @@
     helmet: ['黃銅潛水帽', 120, '頂', '以前的潛水員戴的帽子，放在魚缸旁邊。'], cloth: ['藍白桌布', 30, '條', '鋪在桌上，換個樣子。'], warm: ['奶油色牆', 50, '面', '把牆壁漆成溫暖的顏色。', 'wall'], cabin: ['船艙木牆', 80, '面', '把牆壁換成船艙的木板。', 'wall']
   };
   for (const k in ROOMS) { const [n, price, unit, does, only] = ROOMS[k]; GOODS[k] = { n, price, unit, max: 1, does, mind: '只是好看，不會影響魚。', room: 1, only }; }
-  for (const k in GOODS) GOODS[k].cat = GOODS[k].room ? 'room' : GOODS[k].kinds ? 'fish' : /^(plant|elodea|fern|carpet|stone|wood|soil|snail)$/.test(k) ? 'deco' : 'use';
+  // 音樂：買了就一直有，不影響魚。曲子在 music.js
+  for (const k of M.SHOP) GOODS[k] = { n: M.SONGS[k].n, price: M.SONGS[k].price, unit: '首', max: 1, does: M.SONGS[k].does, mind: '只是好聽，不會影響魚。', tune: 1 };
+  for (const k in GOODS) GOODS[k].cat = GOODS[k].tune ? 'tune' : GOODS[k].room ? 'room' : GOODS[k].kinds ? 'fish' : /^(plant|elodea|fern|carpet|stone|wood|soil|snail)$/.test(k) ? 'deco' : 'use';
   // 水草。eat：吸走氨和養分的能力；need：養分要多少才夠；hide：一叢讓小魚好不好躲；co2：沒有加二氧化碳時長得多好；grow：每天長多少（1＝多一叢）
   const VEG = {
     plant: { eat: 1, need: .22, hide: 1, co2: .9, grow: .03 },
@@ -315,8 +317,19 @@
 
       if (Math.floor(s.day) > Math.floor(d0)) { for (const f of all()) jot(f, s.day, f.cm); for (const f of pets()) jot(f, s.day, f.len / 10); }
       half += dd; if (half > .5) { half = 0; s.curve.push({ day: s.day, n: s.fry.length }); }
+      if (!s.long) tally(dd, Math.floor(d0), bad);
       if (over()) ev.push({ type: 'end' });
       return ev;
+    }
+    // 課堂 60 天的評分用：一天結束時，看這天有沒有超過一半的時間水太髒、有魚很餓（畫面上寫「很餓」）、太擠
+    function tally(dd, day, bad) {
+      const e = s.env || (s.env = { days: 0, good: 0, dirty: 0, hungry: 0, crowd: 0, now: [0, 0, 0, 0, 0] }), n = e.now;
+      const v = [bad > .9, all().some(f => f.sat < .3) || s.fry.length > 0 && s.frySat < .3, jammed() === 2];
+      n[0] += dd; if (v.some(Boolean)) n[4] += dd; v.forEach((x, i) => { if (x) n[i + 1] += dd; });
+      if (Math.floor(s.day) <= day && !over()) return;
+      const half = n[0] / 2, K = ['dirty', 'hungry', 'crowd'], t = n.slice(1, 4); e.days++;
+      if (n[4] <= half) e.good++; else { const top = Math.max(...t); K.forEach((k, i) => { if (t[i] > half || t[i] === top) e[k]++; }); }
+      e.now = [0, 0, 0, 0, 0];
     }
     const frail = f => H.frail(H.fish(f.g), (f.id in s.adults ? s.ped[f.id] : litter(f) || {}).near || 0);
     // 生病：體質弱、近親的魚比較容易得病。水溫變太快時抵抗力變差；生病的魚把寄生蟲散到水裡，再傳給別的魚。沒有變太快、水裡也沒有寄生蟲時，不會用到亂數
